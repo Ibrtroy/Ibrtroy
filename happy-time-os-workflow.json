@@ -1,0 +1,1166 @@
+{
+  "name": "Happy Time OS – UAE Visa & Travel Automation (v2025)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "instagram-dm",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "webhook-instagram",
+      "name": "Instagram DM Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "webhookId": "instagram-dm-webhook",
+      "notes": "Receives Instagram DM messages via ManyChat or Graph API"
+    },
+    {
+      "parameters": {
+        "path": "facebook-messenger",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "webhook-facebook",
+      "name": "Facebook Messenger Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 500],
+      "webhookId": "facebook-messenger-webhook",
+      "notes": "Receives Facebook Messenger messages"
+    },
+    {
+      "parameters": {
+        "updates": ["message"]
+      },
+      "id": "telegram-trigger",
+      "name": "Telegram Bot Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [240, 700],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram_credentials",
+          "name": "Telegram Bot API"
+        }
+      },
+      "notes": "Receives messages from Telegram bot"
+    },
+    {
+      "parameters": {
+        "path": "vapi-voice",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "webhook-vapi",
+      "name": "VAPI Voice Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 900],
+      "webhookId": "vapi-voice-webhook",
+      "notes": "Receives voice call events from VAPI"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Normalize all incoming messages to unified format\nconst items = $input.all();\nconst normalized = [];\n\nfor (const item of items) {\n  const data = item.json;\n  let unified = {\n    source: '',\n    user_id: '',\n    username: '',\n    message_type: 'text',\n    message: '',\n    media_url: '',\n    timestamp: new Date().toISOString(),\n    raw_data: data\n  };\n\n  // Detect source and normalize\n  if (data.object === 'instagram') {\n    unified.source = 'instagram';\n    unified.user_id = data.entry?.[0]?.messaging?.[0]?.sender?.id || '';\n    unified.message = data.entry?.[0]?.messaging?.[0]?.message?.text || '';\n    unified.message_type = data.entry?.[0]?.messaging?.[0]?.message?.attachments ? 'media' : 'text';\n    unified.media_url = data.entry?.[0]?.messaging?.[0]?.message?.attachments?.[0]?.payload?.url || '';\n  } \n  else if (data.object === 'page' || data.sender?.id) {\n    unified.source = 'facebook';\n    unified.user_id = data.sender?.id || '';\n    unified.message = data.message?.text || '';\n    unified.message_type = data.message?.attachments ? 'media' : 'text';\n    unified.media_url = data.message?.attachments?.[0]?.payload?.url || '';\n  }\n  else if (data.message?.chat?.id) {\n    unified.source = 'telegram';\n    unified.user_id = String(data.message.chat.id);\n    unified.username = data.message.from?.username || data.message.from?.first_name || '';\n    unified.message = data.message.text || data.message.caption || '';\n    unified.message_type = data.message.photo || data.message.document ? 'media' : 'text';\n  }\n  else if (data.call || data.type === 'call.started') {\n    unified.source = 'vapi';\n    unified.user_id = data.call?.customer?.number || data.phoneNumber || '';\n    unified.message_type = 'voice';\n    unified.message = data.transcript || '';\n  }\n\n  normalized.push({ json: unified });\n}\n\nreturn normalized;"
+      },
+      "id": "normalize-input",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 550],
+      "notes": "Converts all platform-specific formats to unified message object"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "spam-check",
+              "leftValue": "={{ $json.message }}",
+              "rightValue": "spam|scam|fraud|fake",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      },
+      "id": "guardrails-check",
+      "name": "Guardrails - Safety Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 550],
+      "notes": "Checks for spam, unsafe content, and blocked keywords"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\"status\": \"blocked\", \"message\": \"نعتذر، لا يمكننا معالجة هذا الطلب\"} }}"
+      },
+      "id": "blocked-response",
+      "name": "Send Blocked Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [900, 400],
+      "notes": "Sends blocked message for unsafe content"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "=أنت محلل نوايا للرسائل. حلل الرسالة التالية واستخرج:\n- intent (visa_inquiry, travel_inquiry, booking_request, general_question, spam, competitor_comment)\n- language (ar, en, hi, fil)\n- nationality (إن وجدت)\n- destination (إن وجدت)\n- confidence (0-1)\n\nالرسالة: {{ $json.message }}\n\nأرجع JSON فقط بهذا الشكل:\n{\n  \"intent\": \"visa_inquiry\",\n  \"language\": \"ar\",\n  \"nationality\": \"مصر\",\n  \"destination\": \"الإمارات\",\n  \"visa_type\": \"سياحية\",\n  \"confidence\": 0.95\n}"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "nlp-classification",
+      "name": "NLP Classification (GPT-4o)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [900, 650],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai_credentials",
+          "name": "OpenAI API"
+        }
+      },
+      "notes": "Primary NLP classification using GPT-4o-mini"
+    },
+    {
+      "parameters": {
+        "model": "gemini-pro",
+        "messages": {
+          "values": [
+            {
+              "content": "=Analyze this message and extract intent, language, nationality, destination, visa type.\nMessage: {{ $json.message }}\nReturn JSON only."
+            }
+          ]
+        }
+      },
+      "id": "nlp-gemini-fallback",
+      "name": "NLP Fallback (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [900, 800],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "gemini_credentials",
+          "name": "Google Gemini API"
+        }
+      },
+      "notes": "Fallback NLP if OpenAI fails"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Regex-based fallback extraction\nconst message = $json.message || '';\nconst lowerMessage = message.toLowerCase();\n\nlet intent = 'general_question';\nlet nationality = null;\nlet destination = null;\nlet visa_type = null;\n\n// Intent detection\nif (lowerMessage.includes('تأشيرة') || lowerMessage.includes('فيزا') || lowerMessage.includes('visa')) {\n  intent = 'visa_inquiry';\n}\nif (lowerMessage.includes('سعر') || lowerMessage.includes('كم') || lowerMessage.includes('price') || lowerMessage.includes('cost')) {\n  intent = 'visa_inquiry';\n}\nif (lowerMessage.includes('حجز') || lowerMessage.includes('موعد') || lowerMessage.includes('book') || lowerMessage.includes('appointment')) {\n  intent = 'booking_request';\n}\n\n// Nationality extraction (common patterns)\nconst nationalities = ['مصر', 'السعودية', 'الأردن', 'سوريا', 'العراق', 'السودان', 'المغرب', 'تونس', 'الجزائر', 'لبنان', 'فلسطين', 'الهند', 'باكستان', 'بنغلاديش', 'الفلبين'];\nfor (const nat of nationalities) {\n  if (message.includes(nat)) {\n    nationality = nat;\n    break;\n  }\n}\n\n// Destination extraction\nconst destinations = ['الإمارات', 'دبي', 'أبوظبي', 'تركيا', 'مصر', 'السعودية', 'شينغن', 'أوروبا', 'أمريكا', 'كندا', 'بريطانيا', 'روسيا'];\nfor (const dest of destinations) {\n  if (message.includes(dest)) {\n    destination = dest;\n    break;\n  }\n}\n\n// Visa type extraction\nif (lowerMessage.includes('سياحة') || lowerMessage.includes('tourist')) {\n  visa_type = 'tourist';\n} else if (lowerMessage.includes('عمل') || lowerMessage.includes('work')) {\n  visa_type = 'work';\n} else if (lowerMessage.includes('ترانزيت') || lowerMessage.includes('transit')) {\n  visa_type = 'transit';\n}\n\nreturn [{\n  json: {\n    intent,\n    language: 'ar',\n    nationality,\n    destination,\n    visa_type,\n    confidence: 0.6,\n    extraction_method: 'regex_fallback'\n  }\n}];"
+      },
+      "id": "regex-fallback",
+      "name": "Regex Fallback Extraction",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 950],
+      "notes": "Simple regex-based extraction if AI fails"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.confidence }}",
+                    "rightValue": 0.5,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "low_confidence"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "visa_inquiry",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "visa_inquiry"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "booking_request",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "booking_request"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "other"
+        }
+      },
+      "id": "intent-router",
+      "name": "Intent Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [1120, 700],
+      "notes": "Routes messages based on detected intent"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "lookup",
+        "documentId": "={{ $env.GOOGLE_SHEET_CRM_ID }}",
+        "sheetName": "Customers",
+        "lookupColumn": "user_id",
+        "lookupValue": "={{ $json.user_id }}"
+      },
+      "id": "crm-lookup",
+      "name": "CRM Lookup Customer",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [1340, 500],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google_sheets_credentials",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "notes": "Looks up existing customer in CRM Google Sheet"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "append",
+        "documentId": "={{ $env.GOOGLE_SHEET_CRM_ID }}",
+        "sheetName": "Customers",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "username": "={{ $json.username }}",
+            "source": "={{ $json.source }}",
+            "first_contact": "={{ $now.toISO() }}",
+            "nationality": "={{ $json.nationality }}",
+            "language": "={{ $json.language }}",
+            "status": "new_lead"
+          }
+        },
+        "options": {}
+      },
+      "id": "crm-create-lead",
+      "name": "CRM Create New Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [1560, 600],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google_sheets_credentials",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "notes": "Creates new customer record if not found"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "read",
+        "documentId": "={{ $env.GOOGLE_SHEET_VISA_DATA_ID }}",
+        "sheetName": "VisaData",
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "nationality",
+              "lookupValue": "={{ $json.nationality }}"
+            },
+            {
+              "lookupColumn": "destination",
+              "lookupValue": "={{ $json.destination }}"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "visa-data-lookup",
+      "name": "Visa Data Lookup",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [1340, 800],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google_sheets_credentials",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "notes": "Searches visa database for matching nationality and destination"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Process visa data and build response\nconst visaData = $input.all();\nif (visaData.length === 0) {\n  return [{\n    json: {\n      found: false,\n      message: 'عذراً، لم نجد معلومات عن هذه التأشيرة حالياً. سيتواصل معك أحد موظفينا قريباً.'\n    }\n  }];\n}\n\nconst visa = visaData[0].json;\nconst nationality = $('NLP Classification (GPT-4o)').first().json.nationality;\nconst destination = $('NLP Classification (GPT-4o)').first().json.destination;\nconst language = $('NLP Classification (GPT-4o)').first().json.language;\n\nlet message = '';\n\nif (language === 'ar') {\n  message = `مرحباً! 👋\n\nبخصوص تأشيرة ${destination} لحملة الجنسية ${nationality}:\n\n💰 السعر: ${visa.price} درهم\n⏱ مدة الاستخراج: ${visa.processing_time}\n📄 المستندات المطلوبة:\n${visa.documents}\n\n✅ الصلاحية: ${visa.validity}\n\nℹ️ ${visa.notes || ''}\n\n💳 خدمة الدفع بالتقسيط متاحة عبر تابي وتمارا\n\nللحجز أو الاستفسار، أرسل \"حجز\" أو تواصل معنا مباشرة.`;\n} else {\n  message = `Hello! 👋\n\nRegarding ${destination} visa for ${nationality} nationals:\n\n💰 Price: ${visa.price} AED\n⏱ Processing Time: ${visa.processing_time}\n📄 Required Documents:\n${visa.documents}\n\n✅ Validity: ${visa.validity}\n\nℹ️ ${visa.notes || ''}\n\n💳 Installment payment available via Tabby and Tamara\n\nTo book or inquire, send \"book\" or contact us directly.`;\n}\n\nreturn [{\n  json: {\n    found: true,\n    message: message,\n    visa_data: visa,\n    nationality: nationality,\n    destination: destination\n  }\n}];"
+      },
+      "id": "build-visa-response",
+      "name": "Build Visa Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 800],
+      "notes": "Constructs formatted visa information response"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Input').item.json.source }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "instagram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Input').item.json.source }}",
+                    "rightValue": "facebook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "facebook"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Input').item.json.source }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Normalize Input').item.json.source }}",
+                    "rightValue": "vapi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "vapi"
+            }
+          ]
+        }
+      },
+      "id": "platform-router",
+      "name": "Platform Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [1780, 800],
+      "notes": "Routes response to appropriate platform send node"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v18.0/me/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $env.INSTAGRAM_PAGE_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "recipient",
+              "value": "={{ {\"id\": $('Normalize Input').item.json.user_id} }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ {\"text\": $json.message} }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "send-instagram-dm",
+      "name": "Send Instagram DM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2000, 600],
+      "notes": "Sends message via Instagram Graph API"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v18.0/me/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "={{ $env.FACEBOOK_PAGE_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "recipient",
+              "value": "={{ {\"id\": $('Normalize Input').item.json.user_id} }}"
+            },
+            {
+              "name": "messaging_type",
+              "value": "RESPONSE"
+            },
+            {
+              "name": "message",
+              "value": "={{ {\"text\": $json.message} }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "send-facebook-message",
+      "name": "Send Facebook Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2000, 750],
+      "notes": "Sends message via Facebook Messenger API"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalize Input').item.json.user_id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "id": "send-telegram-message",
+      "name": "Send Telegram Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [2000, 900],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram_credentials",
+          "name": "Telegram Bot API"
+        }
+      },
+      "notes": "Sends message via Telegram Bot API"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "calendar": "primary",
+        "operation": "get",
+        "start": "={{ $now.startOf('day').toISO() }}",
+        "end": "={{ $now.plus({days: 30}).endOf('day').toISO() }}",
+        "options": {
+          "timeZone": "Asia/Dubai"
+        }
+      },
+      "id": "calendar-check-availability",
+      "name": "Check Calendar Availability",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [1340, 1100],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "google_calendar_credentials",
+          "name": "Google Calendar OAuth2"
+        }
+      },
+      "notes": "Retrieves calendar events to check availability"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Find available time slots\nconst events = $input.all().map(item => item.json);\nconst now = new Date();\nconst workingHours = {\n  start: 9, // 9 AM\n  end: 18   // 6 PM\n};\n\n// Generate next 7 days of available slots\nconst availableSlots = [];\nfor (let day = 0; day < 7; day++) {\n  const date = new Date(now);\n  date.setDate(date.getDate() + day);\n  \n  // Skip Fridays (UAE weekend)\n  if (date.getDay() === 5) continue;\n  \n  for (let hour = workingHours.start; hour < workingHours.end; hour++) {\n    const slotStart = new Date(date);\n    slotStart.setHours(hour, 0, 0, 0);\n    const slotEnd = new Date(slotStart);\n    slotEnd.setHours(hour + 1, 0, 0, 0);\n    \n    // Check if slot is free\n    const isBusy = events.some(event => {\n      const eventStart = new Date(event.start?.dateTime || event.start?.date);\n      const eventEnd = new Date(event.end?.dateTime || event.end?.date);\n      return slotStart < eventEnd && slotEnd > eventStart;\n    });\n    \n    if (!isBusy && slotStart > now) {\n      availableSlots.push({\n        start: slotStart.toISOString(),\n        end: slotEnd.toISOString(),\n        display: `${slotStart.toLocaleDateString('ar-AE', {weekday: 'long', day: 'numeric', month: 'long'})} - ${slotStart.toLocaleTimeString('ar-AE', {hour: '2-digit', minute: '2-digit'})}`\n      });\n    }\n  }\n}\n\nconst language = $('NLP Classification (GPT-4o)').first().json.language;\nlet message = '';\n\nif (language === 'ar') {\n  message = 'المواعيد المتاحة:\\n\\n';\n  availableSlots.slice(0, 10).forEach((slot, index) => {\n    message += `${index + 1}. ${slot.display}\\n`;\n  });\n  message += '\\nأرسل رقم الموعد المناسب لك للحجز.';\n} else {\n  message = 'Available appointments:\\n\\n';\n  availableSlots.slice(0, 10).forEach((slot, index) => {\n    message += `${index + 1}. ${slot.display}\\n`;\n  });\n  message += '\\nSend the number of your preferred slot to book.';\n}\n\nreturn [{\n  json: {\n    available_slots: availableSlots.slice(0, 10),\n    message: message\n  }\n}];"
+      },
+      "id": "find-available-slots",
+      "name": "Find Available Slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 1100],
+      "notes": "Processes calendar events to find free appointment slots"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "calendar": "primary",
+        "operation": "create",
+        "start": "={{ $json.selected_slot.start }}",
+        "end": "={{ $json.selected_slot.end }}",
+        "summary": "=استشارة تأشيرة - {{ $('Normalize Input').item.json.username }}",
+        "description": "=العميل: {{ $('Normalize Input').item.json.username }}\\nالمنصة: {{ $('Normalize Input').item.json.source }}\\nالجنسية: {{ $('NLP Classification (GPT-4o)').first().json.nationality }}\\nالوجهة: {{ $('NLP Classification (GPT-4o)').first().json.destination }}",
+        "options": {
+          "conferenceData": true,
+          "timeZone": "Asia/Dubai"
+        }
+      },
+      "id": "calendar-create-booking",
+      "name": "Create Calendar Booking",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [1780, 1100],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "google_calendar_credentials",
+          "name": "Google Calendar OAuth2"
+        }
+      },
+      "notes": "Creates new calendar event for consultation"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "append",
+        "documentId": "={{ $env.GOOGLE_SHEET_CRM_ID }}",
+        "sheetName": "Bookings",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Normalize Input').item.json.user_id }}",
+            "booking_time": "={{ $json.start }}",
+            "calendar_event_id": "={{ $json.id }}",
+            "meet_link": "={{ $json.hangoutLink }}",
+            "created_at": "={{ $now.toISO() }}",
+            "status": "confirmed"
+          }
+        }
+      },
+      "id": "log-booking",
+      "name": "Log Booking to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [2000, 1100],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google_sheets_credentials",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "notes": "Saves booking details to Bookings sheet"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.VAPI_API_URL }}/call/{{ $('Normalize Input').item.json.raw_data.call.id }}/say",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VAPI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.tts_text }}"
+            }
+          ]
+        }
+      },
+      "id": "vapi-send-tts",
+      "name": "VAPI Send TTS Response",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2000, 1250],
+      "notes": "Sends text-to-speech response via VAPI"
+    },
+    {
+      "parameters": {
+        "model": "whisper-1",
+        "options": {
+          "language": "ar"
+        }
+      },
+      "id": "whisper-transcribe",
+      "name": "Whisper Transcribe Audio",
+      "type": "@n8n/n8n-nodes-langchain.lmOpenAi",
+      "typeVersion": 1,
+      "position": [680, 1250],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai_credentials",
+          "name": "OpenAI API"
+        }
+      },
+      "notes": "Transcribes voice audio to text using Whisper"
+    },
+    {
+      "parameters": {
+        "voiceId": "21m00Tcm4TlvDq8ikWAM",
+        "text": "={{ $json.response_text }}",
+        "options": {
+          "model_id": "eleven_multilingual_v2",
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "id": "elevenlabs-tts",
+      "name": "ElevenLabs TTS",
+      "type": "n8n-nodes-base.elevenLabs",
+      "typeVersion": 1,
+      "position": [1780, 1250],
+      "credentials": {
+        "elevenLabsApi": {
+          "id": "elevenlabs_credentials",
+          "name": "ElevenLabs API"
+        }
+      },
+      "notes": "Generates speech audio from text using ElevenLabs"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "append",
+        "documentId": "={{ $env.GOOGLE_SHEET_CRM_ID }}",
+        "sheetName": "Conversations",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "user_id": "={{ $('Normalize Input').item.json.user_id }}",
+            "source": "={{ $('Normalize Input').item.json.source }}",
+            "message_in": "={{ $('Normalize Input').item.json.message }}",
+            "message_out": "={{ $json.message }}",
+            "intent": "={{ $('NLP Classification (GPT-4o)').first().json.intent }}",
+            "confidence": "={{ $('NLP Classification (GPT-4o)').first().json.confidence }}",
+            "nationality": "={{ $('NLP Classification (GPT-4o)').first().json.nationality }}",
+            "destination": "={{ $('NLP Classification (GPT-4o)').first().json.destination }}"
+          }
+        }
+      },
+      "id": "log-conversation",
+      "name": "Log Conversation",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [2220, 800],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google_sheets_credentials",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "notes": "Logs all conversations to Google Sheets for analytics"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Helper function: Format phone number\nfunction formatPhone(phone) {\n  if (!phone) return '';\n  // Remove all non-numeric characters\n  phone = phone.replace(/\\D/g, '');\n  // Add UAE country code if not present\n  if (phone.length === 9 && phone.startsWith('5')) {\n    phone = '971' + phone;\n  }\n  if (!phone.startsWith('971')) {\n    phone = '971' + phone;\n  }\n  return '+' + phone;\n}\n\n// Helper function: Detect nationality from text\nfunction detectNationality(text) {\n  const nationalityMap = {\n    'مصر': 'Egypt',\n    'مصري': 'Egypt',\n    'السعودية': 'Saudi Arabia',\n    'سعودي': 'Saudi Arabia',\n    'الأردن': 'Jordan',\n    'أردني': 'Jordan',\n    'سوريا': 'Syria',\n    'سوري': 'Syria',\n    'العراق': 'Iraq',\n    'عراقي': 'Iraq',\n    'السودان': 'Sudan',\n    'سوداني': 'Sudan',\n    'المغرب': 'Morocco',\n    'مغربي': 'Morocco',\n    'تونس': 'Tunisia',\n    'تونسي': 'Tunisia',\n    'الجزائر': 'Algeria',\n    'جزائري': 'Algeria',\n    'لبنان': 'Lebanon',\n    'لبناني': 'Lebanon',\n    'فلسطين': 'Palestine',\n    'فلسطيني': 'Palestine',\n    'الهند': 'India',\n    'هندي': 'India',\n    'باكستان': 'Pakistan',\n    'باكستاني': 'Pakistan',\n    'بنغلاديش': 'Bangladesh',\n    'بنغلاديشي': 'Bangladesh',\n    'الفلبين': 'Philippines',\n    'فلبيني': 'Philippines'\n  };\n  \n  for (const [arabic, english] of Object.entries(nationalityMap)) {\n    if (text.includes(arabic)) {\n      return english;\n    }\n  }\n  return null;\n}\n\n// Helper function: Detect language\nfunction detectLanguage(text) {\n  const arabicPattern = /[\\u0600-\\u06FF]/;\n  const hindiPattern = /[\\u0900-\\u097F]/;\n  const filipinoPattern = /[\\u1700-\\u171F]/;\n  \n  if (arabicPattern.test(text)) return 'ar';\n  if (hindiPattern.test(text)) return 'hi';\n  if (filipinoPattern.test(text)) return 'fil';\n  return 'en';\n}\n\n// Helper function: Safety filter\nfunction safetyFilter(text) {\n  const blockedPatterns = [\n    /spam/i,\n    /scam/i,\n    /fraud/i,\n    /\\b\\d{16}\\b/, // Credit card numbers\n    /\\b\\d{3}-\\d{2}-\\d{4}\\b/ // SSN pattern\n  ];\n  \n  for (const pattern of blockedPatterns) {\n    if (pattern.test(text)) {\n      return {\n        safe: false,\n        reason: 'Blocked content detected'\n      };\n    }\n  }\n  \n  return { safe: true };\n}\n\n// Helper function: Build reply based on context\nfunction buildReply(intent, data, language = 'ar') {\n  const templates = {\n    ar: {\n      greeting: 'مرحباً بك في Happy Time Travel! 🌍\\nكيف يمكننا مساعدتك اليوم؟',\n      visa_inquiry: `معلومات التأشيرة:\\n${data.visa_info}`,\n      booking_confirmation: `تم تأكيد حجزك! ✅\\nالموعد: ${data.booking_time}\\nرابط الاجتماع: ${data.meet_link}`,\n      general: 'شكراً لتواصلك معنا. سيتم الرد عليك قريباً.'\n    },\n    en: {\n      greeting: 'Welcome to Happy Time Travel! 🌍\\nHow can we help you today?',\n      visa_inquiry: `Visa Information:\\n${data.visa_info}`,\n      booking_confirmation: `Your booking is confirmed! ✅\\nTime: ${data.booking_time}\\nMeeting link: ${data.meet_link}`,\n      general: 'Thank you for contacting us. We will reply soon.'\n    }\n  };\n  \n  const lang = language in templates ? language : 'en';\n  return templates[lang][intent] || templates[lang].general;\n}\n\nreturn [{\n  json: {\n    helpers_loaded: true,\n    formatPhone,\n    detectNationality,\n    detectLanguage,\n    safetyFilter,\n    buildReply\n  }\n}];"
+      },
+      "id": "helper-functions",
+      "name": "Helper Functions Library",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 1400],
+      "notes": "Centralized helper functions for the entire workflow"
+    },
+    {
+      "parameters": {
+        "operation": "executeWorkflow",
+        "workflowId": "={{ $env.ERROR_HANDLER_WORKFLOW_ID }}",
+        "options": {}
+      },
+      "id": "error-handler",
+      "name": "Global Error Handler",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 1600],
+      "notes": "Catches all errors and routes to error handling workflow"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "append",
+        "documentId": "={{ $env.GOOGLE_SHEET_CRM_ID }}",
+        "sheetName": "Errors",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "workflow_name": "={{ $workflow.name }}",
+            "node_name": "={{ $json.node.name }}",
+            "error_message": "={{ $json.error.message }}",
+            "error_stack": "={{ $json.error.stack }}",
+            "input_data": "={{ JSON.stringify($json.inputData) }}"
+          }
+        }
+      },
+      "id": "log-error",
+      "name": "Log Error to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [460, 1600],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google_sheets_credentials",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "notes": "Logs errors to Google Sheets for monitoring"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.ADMIN_TELEGRAM_CHAT_ID }}",
+        "text": "=🚨 خطأ في النظام\n\nWorkflow: {{ $workflow.name }}\nNode: {{ $json.node.name }}\nError: {{ $json.error.message }}\n\nالوقت: {{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}",
+        "additionalFields": {}
+      },
+      "id": "notify-admin",
+      "name": "Notify Admin on Error",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [680, 1600],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram_credentials",
+          "name": "Telegram Bot API"
+        }
+      },
+      "notes": "Sends error notification to admin via Telegram"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Instagram DM Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Messenger Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Bot Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VAPI Voice Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Guardrails - Safety Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardrails - Safety Check": {
+      "main": [
+        [
+          {
+            "node": "Send Blocked Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "NLP Classification (GPT-4o)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NLP Classification (GPT-4o)": {
+      "main": [
+        [
+          {
+            "node": "Intent Router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "NLP Fallback (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NLP Fallback (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Intent Router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Regex Fallback Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regex Fallback Extraction": {
+      "main": [
+        [
+          {
+            "node": "Intent Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Router": {
+      "main": [
+        [
+          {
+            "node": "CRM Lookup Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Visa Data Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Calendar Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Lookup Customer": {
+      "main": [
+        [],
+        [
+          {
+            "node": "CRM Create New Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Visa Data Lookup": {
+      "main": [
+        [
+          {
+            "node": "Build Visa Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Visa Response": {
+      "main": [
+        [
+          {
+            "node": "Platform Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Platform Router": {
+      "main": [
+        [
+          {
+            "node": "Send Instagram DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Facebook Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ElevenLabs TTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Instagram DM": {
+      "main": [
+        [
+          {
+            "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Facebook Message": {
+      "main": [
+        [
+          {
+            "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Log Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Calendar Availability": {
+      "main": [
+        [
+          {
+            "node": "Find Available Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Available Slots": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Booking": {
+      "main": [
+        [
+          {
+            "node": "Log Booking to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ElevenLabs TTS": {
+      "main": [
+        [
+          {
+            "node": "VAPI Send TTS Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Global Error Handler": {
+      "main": [
+        [
+          {
+            "node": "Log Error to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Notify Admin on Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "error-handler-workflow-id"
+  },
+  "versionId": "1",
+  "id": "happy-time-os-main-workflow",
+  "meta": {
+    "instanceId": "n8n-production-instance"
+  },
+  "tags": [
+    {
+      "createdAt": "2025-12-06T00:00:00.000Z",
+      "updatedAt": "2025-12-06T00:00:00.000Z",
+      "id": "travel-automation",
+      "name": "Travel Automation"
+    },
+    {
+      "createdAt": "2025-12-06T00:00:00.000Z",
+      "updatedAt": "2025-12-06T00:00:00.000Z",
+      "id": "visa-chatbot",
+      "name": "Visa Chatbot"
+    }
+  ]
+}
