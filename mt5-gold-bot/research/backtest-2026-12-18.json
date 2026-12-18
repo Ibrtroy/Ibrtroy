@@ -1,0 +1,17 @@
+{
+  "tool": "FiveSocket MCP run_backtest (account demo, FiveSocket-Demo, read-only)",
+  "run_at": "2026-12-18T23:14Z",
+  "note": "Single-position approximation of GoldBasketEA signal; no basket/grid. Bars: bid M1, spread approximated per bar, fills at next bar open, stop before target inside a bar, no commission.",
+  "rule": {
+    "symbol": "XAUUSD", "timeframe": "M1", "from": "2026-11-19T00:00:00Z", "to": "2026-12-17T00:00:00Z",
+    "long": "EMA20 > EMA50 AND close > EMA20 AND RSI14 crossesAbove 50",
+    "short": "EMA20 < EMA50 AND close < EMA20 AND RSI14 crossesBelow 50",
+    "stop": "price distance 9.00", "target": "0.1667 R (1.50)", "risk": "1% of balance", "initialBalance": 100000
+  },
+  "result": {
+    "bars": 28800, "firstBarTime": "2026-11-19T00:00:00Z", "lastBarTime": "2026-12-16T23:59:00Z",
+    "trades": 660, "winRate": 0.6697, "profitFactor": 0.6462, "netProfit": -31956.66, "returnPercent": -31.96,
+    "maxDrawdownPercent": 32.38, "costs": {"spread": 12835.02, "swap": 225.20, "commission": 0}
+  },
+  "verdict": "rejected by evidence for default parameters"
+}
