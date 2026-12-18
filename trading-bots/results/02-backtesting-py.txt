@@ -1,0 +1,46 @@
+=== Default parameters (10/20) ===
+Start                     2004-08-19 00:00:00
+End                       2013-03-01 00:00:00
+Duration                   3116 days 00:00:00
+Exposure Time [%]                    97.06704
+Equity Final [$]                  55574.51294
+Equity Peak [$]                   56309.05934
+Commissions [$]                   10770.95706
+Return [%]                          455.74513
+Buy & Hold Return [%]               607.37036
+Return (Ann.) [%]                    22.30053
+Volatility (Ann.) [%]                37.36319
+CAGR [%]                             22.26792
+Sharpe Ratio                          0.59686
+Sortino Ratio                           1.136
+Calmar Ratio                          0.65722
+Alpha [%]                           443.77072
+Beta                                  0.01972
+Max. Drawdown [%]                   -33.93159
+Avg. Drawdown [%]                    -6.16072
+Max. Drawdown Duration      830 days 00:00:00
+Avg. Drawdown Duration       50 days 00:00:00
+# Trades                                   94
+Win Rate [%]                         53.19149
+Best Trade [%]                       56.91868
+Worst Trade [%]                     -16.82943
+Avg. Trade [%]                        1.87337
+Max. Trade Duration         121 days 00:00:00
+Avg. Trade Duration          33 days 00:00:00
+Profit Factor                         2.05496
+Expectancy [%]                        2.40628
+SQN                                   1.79135
+Kelly Criterion                       0.23078
+_strategy                            SmaCross
+_equity_curve                             ...
+_trades                       Size  EntryB...
+dtype: object
+
+=== Grid search n1 x n2 (in-sample: overfitting risk) ===
+Return [%]           668.70437
+Sharpe Ratio          0.626756
+Max. Drawdown [%]   -44.553871
+# Trades                   153
+dtype: object
+Best params: SmaCross(n1=10,n2=15)
+Chart: /home/user/Ibrtroy/trading-bots/02-backtesting-py/sma_cross.html

@@ -1,0 +1,4 @@
+freqtrade==2026.11
+backtesting==0.6.6
+vectorbt==1.2.2
+nautilus_trader==1.231.0

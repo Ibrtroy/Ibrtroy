@@ -1,0 +1,9 @@
+.venv/
+.lean-src/
+__pycache__/
+*.html
+results/04-lean-full.log
+01-freqtrade/user_data/logs/
+01-freqtrade/user_data/backtest_results/
+01-freqtrade/user_data/hyperopt_results/
+01-freqtrade/user_data/*.sqlite

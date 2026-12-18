@@ -1,0 +1,48 @@
+Bars: 3106  from 2025-11-24 00:00:00+00:00  to 2025-12-04 18:45:00+00:00
+Combinations tested: 190
+Buy & hold return:   +6.34%
+Median combo return: -3.79%
+Share of combos > 0: 23.7%
+
+Top 5 combinations (in-sample, not proof of an edge):
+  fast= 65 slow=100  return=+4.43%  trades=20  maxDD=-5.78%
+  fast= 75 slow=100  return=+3.44%  trades=21  maxDD=-6.15%
+  fast= 70 slow=100  return=+2.66%  trades=21  maxDD=-6.38%
+  fast= 65 slow= 90  return=+2.60%  trades=24  maxDD=-6.94%
+  fast= 65 slow= 95  return=+2.56%  trades=22  maxDD=-6.35%
+
+Bottom 3:
+  fast=  5 slow= 10  return=-42.67%
+  fast=  5 slow= 15  return=-24.67%
+  fast= 10 slow= 15  return=-22.85%
+
+Full stats for best combo fast=65 slow=100:
+Start                         2025-11-24 00:00:00+00:00
+End                           2025-12-04 18:45:00+00:00
+Period                                 10 days 18:50:00
+Start Value                                      1000.0
+End Value                                   1044.317886
+Total Return [%]                               4.431789
+Benchmark Return [%]                           6.340788
+Max Gross Exposure [%]                            100.0
+Total Fees Paid                                40.56631
+Max Drawdown [%]                               5.780991
+Max Drawdown Duration                   5 days 13:05:00
+Total Trades                                         20
+Total Closed Trades                                  20
+Total Open Trades                                     0
+Open Trade PnL                                      0.0
+Win Rate [%]                                       30.0
+Best Trade [%]                                 4.596697
+Worst Trade [%]                               -0.964757
+Avg Winning Trade [%]                          1.482506
+Avg Losing Trade [%]                          -0.313797
+Avg Winning Trade Duration              0 days 10:07:30
+Avg Losing Trade Duration        0 days 05:17:08.571428
+Profit Factor                                  1.993241
+Expectancy                                     2.215894
+Sharpe Ratio                                   4.672103
+Calmar Ratio                                  57.756197
+Omega Ratio                                     1.05707
+Sortino Ratio                                  7.060597
+Name: (65, 100), dtype: object
