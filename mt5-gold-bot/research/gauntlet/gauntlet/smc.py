@@ -37,7 +37,8 @@ SYMBOL_PARAMS = {
 }
 # filter switches (ablation); names differ from the params so variant() is unambiguous
 # repair-round options (absent from frozen specs; these defaults reproduce the frozen reading)
-REPAIR_PARAMS = {"sweep_bars": 1, "lvl_london": False, "lvl_h1": False, "fvg_after": 0}
+REPAIR_PARAMS = {"sweep_bars": 1, "lvl_london": False, "lvl_h1": False, "fvg_after": 0, "pd_level": 0.5,
+                 "h1_days": 5.0}
 USE_ALL = {"trend": True, "pd": True, "rcost_gate": True, "sl_gate": True, "caps": True, "news": True}
 
 
@@ -231,7 +232,7 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
               buffer, buffer_pct, max_sl, max_sl_pct, split_sl, rcost, min_rr, tp_mode, be,
               mss_window, lot, qty, slip, days_all, friday_close,
               u_trend, u_pd, u_rcost, u_maxsl, u_caps, u_news, delay, inducement,
-              sweep_bars, lvl_london, lvl_h1, fvg_after):
+              sweep_bars, lvl_london, lvl_h1, fvg_after, pd_level, h1_days):
     n = len(c)
     n5 = len(c5)
     cap = n5 // 12 + 1000
@@ -381,7 +382,7 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                         pen_u = all_[q]
             w = 0
             for q in range(nah):
-                if ahp[q] >= tcl - 5 * 86400.0 and not (h5[j] > ahl[q]):
+                if ahp[q] >= tcl - h1_days * 86400.0 and not (h5[j] > ahl[q]):
                     ahl[w] = ahl[q]
                     ahp[w] = ahp[q]
                     ahc[w] = ahc[q]
@@ -389,7 +390,7 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
             nah = w
             w = 0
             for q in range(nal):
-                if alp[q] >= tcl - 5 * 86400.0 and not (l5[j] < all_[q]):
+                if alp[q] >= tcl - h1_days * 86400.0 and not (l5[j] < all_[q]):
                     all_[w] = all_[q]
                     alp[w] = alp[q]
                     alc[w] = alc[q]
@@ -480,8 +481,10 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                     veto[3] += 1
                     continue
                 if u_pd:
-                    mid = 0.5 * (sh5[j] + sl5[j])
-                    if np.isnan(mid) or (side == -1 and not (P > mid)) or (side == 1 and not (P < mid)):
+                    # pd_level 0.5 = the range midpoint (frozen); 0.62 = ICT optimal-trade-entry depth
+                    lo_ = sl5[j] + pd_level * (sh5[j] - sl5[j])
+                    hi_ = sh5[j] - pd_level * (sh5[j] - sl5[j])
+                    if np.isnan(lo_) or (side == -1 and not (P > lo_)) or (side == 1 and not (P < hi_)):
                         veto[4] += 1
                         continue
                 bufv = buffer if buffer_pct <= 0 else buffer_pct * P
@@ -796,7 +799,7 @@ def run_smc(spec: dict, m: Market, account: dict, *, spread_mult: float = 1.0, s
         bool(u["trend"]), bool(u["pd"]), bool(u["rcost_gate"] and not diag), bool(u["sl_gate"]), bool(u["caps"]),
         bool(u["news"]), int(delay), bool(spec.get("inducement", False)),
         int(p.get("sweep_bars", 1)), bool(p.get("lvl_london", False)), bool(p.get("lvl_h1", False)),
-        int(p.get("fvg_after", 0)))
+        int(p.get("fvg_after", 0)), float(p.get("pd_level", 0.5)), float(p.get("h1_days", 5.0)))
     st = stats(rows, account["equity"])
     extra = {"r": rmul, "veto": dict(zip(VETO, veto.tolist())), "setups": slog,
              "exits": {EXIT[k]: int((rows[:, 7] == k).sum()) for k in EXIT} if len(rows) else {}}

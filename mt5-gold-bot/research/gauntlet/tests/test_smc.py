@@ -467,3 +467,12 @@ def test_gap_may_form_after_the_shift():
     assert ex["veto"]["placed"] == 0 and ex["veto"]["no_fvg"] == 1
     _, _, ex = run(T, fvg_after=2)
     assert ex["veto"]["placed"] == 1 and ex["setups"][0][2] == 2000.5 and ex["setups"][0][5] == 7.0
+
+
+def test_premium_depth_level():
+    T = day_tape()
+    bear_london(T)                          # H4 range 1970..2030: 0.62 depth needs a sell above 2007.2
+    _, _, ex = run(T, pd=True, pd_level=0.62)
+    assert ex["veto"]["pd"] == 1
+    _, _, ex = run(T, pd=True, pd_level=0.5)
+    assert ex["veto"]["placed"] == 1

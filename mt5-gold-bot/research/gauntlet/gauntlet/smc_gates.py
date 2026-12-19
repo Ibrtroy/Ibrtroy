@@ -316,6 +316,17 @@ class SMCGauntlet:
                 v = int(p[key]) + d
                 if v >= lo:
                     out.append((f"{key}{d:+d}", variant(spec, **{key: v})))
+        # repair-round options get neighbours too (more ways to fail, never fewer)
+        for key in ("sweep_bars", "fvg_after"):
+            if p.get(key, 0) > 1 or (key == "fvg_after" and p.get(key, 0) > 0):
+                for d in (-1, 1):
+                    out.append((f"{key}{d:+d}", variant(spec, **{key: int(p[key]) + d})))
+        if p.get("pd_level", 0.5) != 0.5:
+            for f in (0.9, 1.1):
+                out.append((f"pd_levelx{f}", variant(spec, pd_level=p["pd_level"] * f)))
+        if p.get("h1_days", 5.0) != 5.0:
+            for f in (0.8, 1.2):
+                out.append((f"h1_daysx{f}", variant(spec, h1_days=p["h1_days"] * f)))
         return out
 
     def g5(self, spec, r1, s1, x1):
