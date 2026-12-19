@@ -38,7 +38,10 @@ SYMBOL_PARAMS = {
 # filter switches (ablation); names differ from the params so variant() is unambiguous
 # repair-round options (absent from frozen specs; these defaults reproduce the frozen reading)
 REPAIR_PARAMS = {"sweep_bars": 1, "lvl_london": False, "lvl_h1": False, "fvg_after": 0, "pd_level": 0.5,
-                 "h1_days": 5.0}
+                 "h1_days": 5.0, "entry_depth": 0.0}
+# tp_mode: lit = nearest liquidity must be >= min_rr; skip = first liquidity >= min_rr;
+# fixed = a liquidity level >= min_rr must exist (permission), the target is min_rr x stop
+TP_MODES = {"lit": 0, "skip": 1, "fixed": 2}
 USE_ALL = {"trend": True, "pd": True, "rcost_gate": True, "sl_gate": True, "caps": True, "news": True}
 
 
@@ -232,7 +235,7 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
               buffer, buffer_pct, max_sl, max_sl_pct, split_sl, rcost, min_rr, tp_mode, be,
               mss_window, lot, qty, slip, days_all, friday_close,
               u_trend, u_pd, u_rcost, u_maxsl, u_caps, u_news, delay, inducement,
-              sweep_bars, lvl_london, lvl_h1, fvg_after, pd_level, h1_days):
+              sweep_bars, lvl_london, lvl_h1, fvg_after, pd_level, h1_days, entry_depth):
     n = len(c)
     n5 = len(c5)
     cap = n5 // 12 + 1000
@@ -457,7 +460,8 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                                     ok = False
                                     break
                             if ok:
-                                P = near
+                                # entry_depth 0 = near edge (frozen); 0.5 = consequent encroachment
+                                P = near + entry_depth * (l5[k - 2] - near)
                                 break
                     else:
                         if h5[k - 2] < l5[k]:
@@ -468,7 +472,7 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                                     ok = False
                                     break
                             if ok:
-                                P = near
+                                P = near - entry_depth * (near - h5[k - 2])
                                 break
                 if np.isnan(P):
                     if j - sw_mss[d] < fvg_after:
@@ -541,11 +545,14 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                                 first = q
                                 break
                     if first >= 0:
-                        tp1 = cand[order[first]]
-                        for q in range(first + 1, nc):
-                            if dd[order[q]] > dd[order[first]] + 1e-9:
-                                tp2 = cand[order[q]]
-                                break
+                        if tp_mode == 2:
+                            tp1 = P - need if side == -1 else P + need
+                        else:
+                            tp1 = cand[order[first]]
+                            for q in range(first + 1, nc):
+                                if dd[order[q]] > dd[order[first]] + 1e-9:
+                                    tp2 = cand[order[q]]
+                                    break
                 if np.isnan(tp1):
                     veto[8] += 1
                     continue
@@ -793,13 +800,14 @@ def run_smc(spec: dict, m: Market, account: dict, *, spread_mult: float = 1.0, s
         pr["i5l"], pr["h5"], pr["l5"], pr["c5"], pr["tc5"], pr["m5min"], pr["m5day"], pr["m5dow"],
         fl5, fh5, pr["lv"], pr["trend5"], pr["sh5"], pr["sl5"], *piv,
         float(p["buffer"]), float(p["buffer_pct"]), float(p["max_sl"]), float(p["max_sl_pct"]),
-        float(p["split_sl"]), float(p["rcost"]), float(p["min_rr"]), 0 if spec["tp_mode"] == "lit" else 1,
+        float(p["split_sl"]), float(p["rcost"]), float(p["min_rr"]), TP_MODES[spec["tp_mode"]],
         bool(spec["be"]), int(p["mss_window"]), float(account["lot"]), float(account["lot"] * m.contract),
         float(slip), days_all, not days_all,
         bool(u["trend"]), bool(u["pd"]), bool(u["rcost_gate"] and not diag), bool(u["sl_gate"]), bool(u["caps"]),
         bool(u["news"]), int(delay), bool(spec.get("inducement", False)),
         int(p.get("sweep_bars", 1)), bool(p.get("lvl_london", False)), bool(p.get("lvl_h1", False)),
-        int(p.get("fvg_after", 0)), float(p.get("pd_level", 0.5)), float(p.get("h1_days", 5.0)))
+        int(p.get("fvg_after", 0)), float(p.get("pd_level", 0.5)), float(p.get("h1_days", 5.0)),
+        float(p.get("entry_depth", 0.0)))
     st = stats(rows, account["equity"])
     extra = {"r": rmul, "veto": dict(zip(VETO, veto.tolist())), "setups": slog,
              "exits": {EXIT[k]: int((rows[:, 7] == k).sum()) for k in EXIT} if len(rows) else {}}

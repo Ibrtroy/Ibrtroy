@@ -1,0 +1,530 @@
+[
+ {
+  "trial": 941,
+  "furthest": "G2",
+  "verdict": "REJECT",
+  "reason": "no_better_than_random",
+  "n": 223,
+  "pf": 1.295,
+  "net": 326.21,
+  "avg_r": 0.179,
+  "win": 0.309,
+  "dd": 0.202,
+  "cost_share": 0.063,
+  "veto": {
+   "placed": 332,
+   "no_mss": 1130,
+   "no_fvg": 679,
+   "trend": 1644,
+   "pd": 789,
+   "sl_nonpos": 0,
+   "sl_max": 189,
+   "rcost": 10,
+   "tp": 6,
+   "busy": 4,
+   "caps": 1,
+   "late": 137
+  },
+  "exits": {
+   "tp": 57,
+   "sl": 153,
+   "be": 0,
+   "friday": 10,
+   "end": 0,
+   "tp+be": 3
+  },
+  "gates": [
+   [
+    "G0",
+    true,
+    ""
+   ],
+   [
+    "G1",
+    true,
+    ""
+   ],
+   [
+    "G2",
+    false,
+    "no_better_than_random"
+   ]
+  ],
+  "name": "R4-A R3-B on Z1X",
+  "hypothesis": "Amendment A1: the trend+PD branch (Z1 PF 1.35-1.48 in three versions) keeps its edge over 2010-2019, which also clears G0's 150-trade bar. Unchanged rules, unchanged thresholds.",
+  "profile": {
+   "n": 223,
+   "avg_r": 0.179171118369795,
+   "median_r": -1.006297986750988,
+   "win_r": 0.3094170403587444,
+   "sum_r": 39.95515939646428,
+   "london": {
+    "n": 116,
+    "sum_r": 13.99679155199511
+   },
+   "ny": {
+    "n": 107,
+    "sum_r": 25.95836784446917
+   },
+   "long": {
+    "n": 101,
+    "sum_r": 11.753136069794476
+   },
+   "short": {
+    "n": 122,
+    "sum_r": 28.202023326669806
+   },
+   "exits": {
+    "tp": 57,
+    "sl": 153,
+    "be": 0,
+    "friday": 10,
+    "end": 0,
+    "tp+be": 3
+   },
+   "veto": {
+    "placed": 332,
+    "no_mss": 1130,
+    "no_fvg": 679,
+    "trend": 1644,
+    "pd": 789,
+    "sl_nonpos": 0,
+    "sl_max": 189,
+    "rcost": 10,
+    "tp": 6,
+    "busy": 4,
+    "caps": 1,
+    "late": 137
+   },
+   "r_hist": [
+    0,
+    150,
+    4,
+    1,
+    4,
+    5,
+    37,
+    22
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 6,
+    "filled_setups": 223,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.951,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 332,
+     "no_mss": 1130,
+     "no_fvg": 679,
+     "trend": 1644,
+     "pd": 789,
+     "sl_nonpos": 0,
+     "sl_max": 189,
+     "rcost": 10,
+     "tp": 6,
+     "busy": 4,
+     "caps": 1,
+     "late": 137
+    }
+   },
+   "G1": {
+    "n": 223,
+    "pf": 1.2949086532825462,
+    "net": 326.21276197216775,
+    "win": 0.3094170403587444,
+    "exp": 1.4628374976330392,
+    "max_dd_pct": 0.2024969432133912,
+    "cost": 91.71500000000212,
+    "cost_share": 0.06291828959439194,
+    "payoff": 2.8900859797900305,
+    "breakeven_win": 0.257063726918955,
+    "avg_r": 0.179171118369795,
+    "sum_r": 39.95515939646428,
+    "win_r": 0.3094170403587444,
+    "annual_return": 0.06525301103925561,
+    "years": 9.998397216518367,
+    "exits": {
+     "tp": 57,
+     "sl": 153,
+     "be": 0,
+     "friday": 10,
+     "end": 0,
+     "tp+be": 3
+    }
+   },
+   "G2": {
+    "strategy_pf": 1.2949086532825462,
+    "p95": {
+     "R0": 1.2911804965636546,
+     "R1": 1.3203285283832642
+    },
+    "median": {
+     "R0": 0.9347132392383419,
+     "R1": 1.0035837173264452
+    },
+    "percentile": {
+     "R0": 0.955,
+     "R1": 0.925
+    },
+    "runs": 200
+   }
+  },
+  "z0_alone": {
+   "n": 116,
+   "pf": 1.1578101639299385,
+   "avg_r": 0.08622533579564957,
+   "net": 92.98205714553478,
+   "max_dd": 0.2024969432133912
+  }
+ },
+ {
+  "trial": 942,
+  "furthest": "G2",
+  "verdict": "REJECT",
+  "reason": "no_better_than_random",
+  "n": 220,
+  "pf": 1.266,
+  "net": 289.27,
+  "avg_r": 0.171,
+  "win": 0.309,
+  "dd": 0.183,
+  "cost_share": 0.064,
+  "veto": {
+   "placed": 329,
+   "no_mss": 1026,
+   "no_fvg": 668,
+   "trend": 1574,
+   "pd": 789,
+   "sl_nonpos": 0,
+   "sl_max": 182,
+   "rcost": 10,
+   "tp": 8,
+   "busy": 4,
+   "caps": 1,
+   "late": 133
+  },
+  "exits": {
+   "tp": 56,
+   "sl": 151,
+   "be": 0,
+   "friday": 10,
+   "end": 0,
+   "tp+be": 3
+  },
+  "gates": [
+   [
+    "G0",
+    true,
+    ""
+   ],
+   [
+    "G1",
+    true,
+    ""
+   ],
+   [
+    "G2",
+    false,
+    "no_better_than_random"
+   ]
+  ],
+  "name": "R4-B R2-B on Z1X",
+  "hypothesis": "Reported check of the 5-day H1 liquidity version on the same extended zone.",
+  "profile": {
+   "n": 220,
+   "avg_r": 0.17110946485699668,
+   "median_r": -1.0063128793106277,
+   "win_r": 0.3090909090909091,
+   "sum_r": 37.64408226853927,
+   "london": {
+    "n": 114,
+    "sum_r": 13.685829649226669
+   },
+   "ny": {
+    "n": 106,
+    "sum_r": 23.9582526193126
+   },
+   "long": {
+    "n": 99,
+    "sum_r": 8.433451587519304
+   },
+   "short": {
+    "n": 121,
+    "sum_r": 29.210630681019968
+   },
+   "exits": {
+    "tp": 56,
+    "sl": 151,
+    "be": 0,
+    "friday": 10,
+    "end": 0,
+    "tp+be": 3
+   },
+   "veto": {
+    "placed": 329,
+    "no_mss": 1026,
+    "no_fvg": 668,
+    "trend": 1574,
+    "pd": 789,
+    "sl_nonpos": 0,
+    "sl_max": 182,
+    "rcost": 10,
+    "tp": 8,
+    "busy": 4,
+    "caps": 1,
+    "late": 133
+   },
+   "r_hist": [
+    0,
+    148,
+    4,
+    1,
+    4,
+    5,
+    36,
+    22
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 5,
+    "filled_setups": 220,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.951,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 329,
+     "no_mss": 1026,
+     "no_fvg": 668,
+     "trend": 1574,
+     "pd": 789,
+     "sl_nonpos": 0,
+     "sl_max": 182,
+     "rcost": 10,
+     "tp": 8,
+     "busy": 4,
+     "caps": 1,
+     "late": 133
+    }
+   },
+   "G1": {
+    "n": 220,
+    "pf": 1.2661818418587458,
+    "net": 289.26689517215755,
+    "win": 0.3090909090909091,
+    "exp": 1.314849523509807,
+    "max_dd_pct": 0.18284053785225204,
+    "cost": 90.01000000000207,
+    "cost_share": 0.06425712457408297,
+    "payoff": 2.830288822978373,
+    "breakeven_win": 0.26107691775118297,
+    "avg_r": 0.17110946485699668,
+    "sum_r": 37.64408226853927,
+    "win_r": 0.3090909090909091,
+    "annual_return": 0.05786265316490113,
+    "years": 9.998397216518367,
+    "exits": {
+     "tp": 56,
+     "sl": 151,
+     "be": 0,
+     "friday": 10,
+     "end": 0,
+     "tp+be": 3
+    }
+   },
+   "G2": {
+    "strategy_pf": 1.2661818418587458,
+    "p95": {
+     "R0": 1.3455653863520762,
+     "R1": 1.3723194449899856
+    },
+    "median": {
+     "R0": 0.9718812113718979,
+     "R1": 0.9783679257967706
+    },
+    "percentile": {
+     "R0": 0.925,
+     "R1": 0.91
+    },
+    "runs": 200
+   }
+  },
+  "z0_alone": {
+   "n": 115,
+   "pf": 1.177450668709971,
+   "avg_r": 0.09571523796913604,
+   "net": 102.81025982610436,
+   "max_dd": 0.18284053785225204
+  }
+ },
+ {
+  "trial": 943,
+  "furthest": "G1",
+  "verdict": "REJECT",
+  "reason": "no_edge_z1",
+  "n": 187,
+  "pf": 1.239,
+  "net": 224.03,
+  "avg_r": 0.151,
+  "win": 0.305,
+  "dd": 0.177,
+  "cost_share": 0.065,
+  "veto": {
+   "placed": 279,
+   "no_mss": 1176,
+   "no_fvg": 738,
+   "trend": 1245,
+   "pd": 627,
+   "sl_nonpos": 0,
+   "sl_max": 134,
+   "rcost": 7,
+   "tp": 8,
+   "busy": 1,
+   "caps": 1,
+   "late": 99
+  },
+  "exits": {
+   "tp": 47,
+   "sl": 129,
+   "be": 0,
+   "friday": 8,
+   "end": 0,
+   "tp+be": 3
+  },
+  "gates": [
+   [
+    "G0",
+    true,
+    ""
+   ],
+   [
+    "G1",
+    0.0,
+    "low_return"
+   ]
+  ],
+  "name": "R4-C R1-A on Z1X",
+  "hypothesis": "Reported check of the first repair version (less patience) on the same extended zone.",
+  "profile": {
+   "n": 187,
+   "avg_r": 0.1506259790862255,
+   "median_r": -1.0064431004862369,
+   "win_r": 0.3048128342245989,
+   "sum_r": 28.16705808912417,
+   "london": {
+    "n": 97,
+    "sum_r": 5.966843236375122
+   },
+   "ny": {
+    "n": 90,
+    "sum_r": 22.200214852749056
+   },
+   "long": {
+    "n": 82,
+    "sum_r": 8.690920904638684
+   },
+   "short": {
+    "n": 105,
+    "sum_r": 19.47613718448549
+   },
+   "exits": {
+    "tp": 47,
+    "sl": 129,
+    "be": 0,
+    "friday": 8,
+    "end": 0,
+    "tp+be": 3
+   },
+   "veto": {
+    "placed": 279,
+    "no_mss": 1176,
+    "no_fvg": 738,
+    "trend": 1245,
+    "pd": 627,
+    "sl_nonpos": 0,
+    "sl_max": 134,
+    "rcost": 7,
+    "tp": 8,
+    "busy": 1,
+    "caps": 1,
+    "late": 99
+   },
+   "r_hist": [
+    0,
+    127,
+    3,
+    1,
+    3,
+    4,
+    30,
+    19
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 5,
+    "filled_setups": 187,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.983,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 279,
+     "no_mss": 1176,
+     "no_fvg": 738,
+     "trend": 1245,
+     "pd": 627,
+     "sl_nonpos": 0,
+     "sl_max": 134,
+     "rcost": 7,
+     "tp": 8,
+     "busy": 1,
+     "caps": 1,
+     "late": 99
+    }
+   },
+   "G1": {
+    "n": 187,
+    "pf": 1.2394231266973708,
+    "net": 224.0306008768357,
+    "win": 0.3048128342245989,
+    "exp": 1.1980246036194422,
+    "max_dd_pct": 0.17662551275664248,
+    "cost": 77.26200000000179,
+    "cost_share": 0.06542744753073992,
+    "payoff": 2.826754499485231,
+    "breakeven_win": 0.26131804382395535,
+    "avg_r": 0.1506259790862255,
+    "sum_r": 28.16705808912417,
+    "win_r": 0.3048128342245989,
+    "annual_return": 0.04481330277751207,
+    "years": 9.998397216518367,
+    "exits": {
+     "tp": 47,
+     "sl": 129,
+     "be": 0,
+     "friday": 8,
+     "end": 0,
+     "tp+be": 3
+    }
+   }
+  },
+  "z0_alone": {
+   "n": 100,
+   "pf": 1.1678768738305652,
+   "avg_r": 0.10295053760459337,
+   "net": 85.2313336244465,
+   "max_dd": 0.16109419013507484
+  }
+ }
+]

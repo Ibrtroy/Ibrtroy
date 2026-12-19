@@ -1,0 +1,130 @@
+{
+ "round": "smc_round5",
+ "zones": "Z1X",
+ "created_utc": "2026-12-19T23:51:43+00:00",
+ "authorised_by": "user message 2026-12-19 night (repair loop)",
+ "diagnosis_from": "round 4, Z1X only (Z2 never opened for gold SMC). R4-A: 223 trades, PF 1.295, G1 passed; G2 failed: percentile 0.955 vs R0 and 0.925 vs R1 (trend-side random entries, same exits). In-sample buckets: target 2-3R avg +0.32R (hit 37%, n 117); 3-4R -0.03R (hit 21%, n 56); 4-6R -0.09R (hit 17%, n 40). Stop 3-5$ +0.48R (n 53), 5-7$ +0.01R (n 87), 7-10$ +0.16R (n 83); 189 setups vetoed for a stop above 10$.",
+ "warning": "the buckets above are in-sample looks; they count against this round. Z2 (G7) and the DSR (G12) are the judges.",
+ "stop_rule": "if no candidate passes G2 in round 5, at most one more SMC round (round 6, at most 3 candidates) is allowed; if that fails G2 too, the SMC verdict is [غير مثبت] and the loop stops for this family. Thresholds never change.",
+ "candidates": [
+  {
+   "name": "R5-A R4-A + consequent encroachment entry",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6,
+     "h1_days": 10.0,
+     "entry_depth": 0.5
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "ICT consequent encroachment: the limit at the middle of the gap instead of its near edge. Better price and a stop shorter by half the gap: some sl_max vetoes come back, some fills are lost. Expect n >= 200 and avg R >= 0.179."
+  },
+  {
+   "name": "R5-B R4-A + 2R bank",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "fixed",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6,
+     "h1_days": 10.0
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "A liquidity level at least 2R away must still exist (the user's rule) but the target is 2R, the user's own minimum. Far targets were rarely reached in Z1X. G2 baselines get the same 2R exits, so a pass must still come from the entry. Expect win rate > 0.36 and PF >= 1.25."
+  },
+  {
+   "name": "R5-C R4-A + both",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "fixed",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6,
+     "h1_days": 10.0,
+     "entry_depth": 0.5
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Both changes together."
+  }
+ ]
+}

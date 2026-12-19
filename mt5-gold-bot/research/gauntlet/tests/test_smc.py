@@ -476,3 +476,40 @@ def test_premium_depth_level():
     assert ex["veto"]["pd"] == 1
     _, _, ex = run(T, pd=True, pd_level=0.5)
     assert ex["veto"]["placed"] == 1
+
+
+# ------------------------------------------------------------------ round 5 repair options
+
+def test_consequent_encroachment_entry():
+    """entry_depth 0.5: the limit sits in the middle of the gap (2001.5 .. 2002.0), so 2001.75."""
+    T = day_tape()
+    bear_london(T)
+    T.bar("2024-01-09 08:00", 1999.2, 2001.6, 1999.2, 2001.0)    # reaches the near edge only
+    T.flat("2024-01-09 08:01", "2024-01-09 08:10", 2001.0)
+    T.bar("2024-01-09 08:10", 2001.0, 2001.8, 2001.0, 2001.0)    # reaches the middle: fills
+    T.flat("2024-01-09 08:11", "2024-01-09 08:20", 2001.0)
+    T.bar("2024-01-09 08:20", 2001.0, 2001.0, 1985.0, 1990.0)    # ask low 1985.3 <= TP 1986
+    T.flat("2024-01-09 08:21", "2024-01-10 00:00", 1990.0)
+    rows, _, ex = run(T, entry_depth=0.5)
+    s = ex["setups"][0]
+    assert s[2] == pytest.approx(2001.75) and s[3] == 2007.5 and s[5] == pytest.approx(5.75)
+    assert len(rows) == 1 and rows[0][0] == T.i("2024-01-09 08:10") and rows[0][7] == 1
+    assert rows[0][5] == pytest.approx(2001.75 - 1986.0)
+    rows0, _, _ = run(T)                                         # frozen near edge fills at 08:00
+    assert rows0[0][0] == T.i("2024-01-09 08:00")
+
+
+def test_fixed_target_needs_liquidity_but_banks_at_min_rr():
+    T = day_tape()
+    bear_london(T)
+    T.bar("2024-01-09 08:00", 1999.2, 2001.6, 1999.2, 2001.0)    # sell 2001.5, stop 2007.5 (6.0)
+    T.flat("2024-01-09 08:01", "2024-01-09 08:10", 2001.0)
+    T.bar("2024-01-09 08:10", 2001.0, 2001.0, 1989.0, 1990.0)    # ask low 1989.3 <= 2R target 1989.5
+    T.flat("2024-01-09 08:11", "2024-01-10 00:00", 1990.0)
+    rows, _, ex = run(T, tp_mode="fixed")
+    s = ex["setups"][0]
+    assert s[4] == pytest.approx(1989.5) and np.isnan(s[8]) and s[9] == 0
+    assert len(rows) == 1 and rows[0][7] == 1 and rows[0][3] == 1
+    assert ex["r"][0] == pytest.approx(2.0)
+    rows, _, _ = run(T, tp_mode="skip")                          # liquidity target 1986 is not reached
+    assert rows[0][7] == 5

@@ -327,6 +327,9 @@ class SMCGauntlet:
         if p.get("h1_days", 5.0) != 5.0:
             for f in (0.8, 1.2):
                 out.append((f"h1_daysx{f}", variant(spec, h1_days=p["h1_days"] * f)))
+        if p.get("entry_depth", 0.0) > 0:
+            for f in (0.8, 1.2):
+                out.append((f"entry_depthx{f}", variant(spec, entry_depth=p["entry_depth"] * f)))
         return out
 
     def g5(self, spec, r1, s1, x1):
