@@ -1,0 +1,181 @@
+{
+ "round": "smc_round1",
+ "created_utc": "2026-12-19T23:34:15+00:00",
+ "authorised_by": "user message 2026-12-19 night: on failure diagnose, modify and re-test without waiting for approval",
+ "rules": [
+  "every candidate is a ledger trial (DSR n = SMC trials + 20)",
+  "gates and thresholds unchanged",
+  "diagnosis uses Z1 only; Z2+ opened only by gates",
+  "Z6 opened once, via exam, only after G12"
+ ],
+ "diagnosis_round0": {
+  "gold_z1_trades": {
+   "lit": 5,
+   "skip": 7
+  },
+  "funnel_lit": {
+   "sweeps": 534,
+   "mss": 186,
+   "fvg": 75,
+   "trend_pass": 33,
+   "pd_pass": 17,
+   "placed": 8,
+   "filled": 5
+  },
+  "btc": "literal 0 trades (R-COST: Dukascopy spread >> 10% of a 0.3% stop); diagnostic 1-2 trades"
+ },
+ "candidates": [
+  {
+   "name": "R1-A freq-all",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 24,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 3,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 3
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Round 0 died at G0 (5-7 Z1 trades). The funnel loses 65% of sweeps at MSS and 60% of shifts at FVG. Readings closer to discretionary practice (raid may close back within 3 bars; NY may raid the London range; H1 swings of the last 5 days are liquidity; MSS on the 3-bar swing within 2 h; the gap may print up to 3 bars after the shift; first pool >= 2R) raise the count without touching the H4 trend and premium/discount filters."
+  },
+  {
+   "name": "R1-B freq-all no-PD",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 24,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 3,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 3
+    },
+    "use": {
+     "trend": true,
+     "pd": false,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Premium/discount halves the remaining setups; the user's own evidence supports the H4 trend filter (-2.5R with it vs -12.1R without) but has no separate evidence for premium/discount."
+  },
+  {
+   "name": "R1-C freq-all BE",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": true,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 24,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 3,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 3
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Same as R1-A with the break-even variant: tests whether moving the stop at +1R protects the 2R+ targets."
+  },
+  {
+   "name": "R1-D freq-all lit",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "lit",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 24,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 3,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 3
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Same as R1-A with the literal target (nearest pool must be >= 2R): fewer trades, cleaner room to target."
+  }
+ ]
+}

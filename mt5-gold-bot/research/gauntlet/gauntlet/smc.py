@@ -36,6 +36,8 @@ SYMBOL_PARAMS = {
     "BTCUSD": {"max_sl_pct": 0.003, "slip": 5.0},
 }
 # filter switches (ablation); names differ from the params so variant() is unambiguous
+# repair-round options (absent from frozen specs; these defaults reproduce the frozen reading)
+REPAIR_PARAMS = {"sweep_bars": 1, "lvl_london": False, "lvl_h1": False, "fvg_after": 0}
 USE_ALL = {"trend": True, "pd": True, "rcost_gate": True, "sl_gate": True, "caps": True, "news": True}
 
 
@@ -228,7 +230,8 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
               ph_l, ph_c, ph_p, pl_l, pl_c, pl_p,
               buffer, buffer_pct, max_sl, max_sl_pct, split_sl, rcost, min_rr, tp_mode, be,
               mss_window, lot, qty, slip, days_all, friday_close,
-              u_trend, u_pd, u_rcost, u_maxsl, u_caps, u_news, delay, inducement):
+              u_trend, u_pd, u_rcost, u_maxsl, u_caps, u_news, delay, inducement,
+              sweep_bars, lvl_london, lvl_h1, fvg_after):
     n = len(c)
     n5 = len(c5)
     cap = n5 // 12 + 1000
@@ -245,11 +248,16 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
     sw_ext = np.zeros(2)
     sw_ses = np.zeros(2, np.int64)
     sw_day = np.zeros(2, np.int64)
+    sw_lvl = np.zeros(2)
+    sw_rec = np.zeros(2, np.bool_)
+    sw_mss = np.full(2, -1, np.int64)
     ahl = np.zeros(AH)
     ahp = np.zeros(AH)
+    ahc = np.zeros(AH)
     nah = 0
     all_ = np.zeros(AH)
     alp = np.zeros(AH)
+    alc = np.zeros(AH)
     nal = 0
     php = 0
     plp = 0
@@ -332,38 +340,51 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                 ses = 2
             if (not days_all) and m5dow[j] >= 5:
                 ses = 0
-            bear = False
-            bull = False
-            for k in (0, 2, 4):
+            # outermost level first taken by this bar inside a sweep window (-inf / +inf: none)
+            pen_b = -np.inf
+            pen_u = np.inf
+            for m3 in range(3):
+                k = 2 * m3
                 v = lvl_cur[k]
                 if not np.isnan(v) and not lvl_cons[k] and h5[j] > v:
                     lvl_cons[k] = True
-                    if k < 4 and ses > 0 and c5[j] < v:
-                        bear = True
-            for k in (1, 3, 5):
+                    if ses > 0 and (k < 4 or (lvl_london and ses == 2)) and v > pen_b:
+                        pen_b = v
+                k = 2 * m3 + 1
                 v = lvl_cur[k]
                 if not np.isnan(v) and not lvl_cons[k] and l5[j] < v:
                     lvl_cons[k] = True
-                    if k < 5 and ses > 0 and c5[j] > v:
-                        bull = True
+                    if ses > 0 and (k < 5 or (lvl_london and ses == 2)) and v < pen_u:
+                        pen_u = v
             # H1 pivot pools: add confirmed, drop consumed or older than 5 days
             while php < len(ph_l) and ph_c[php] <= tcl:
                 if nah < AH:
                     ahl[nah] = ph_l[php]
                     ahp[nah] = ph_p[php]
+                    ahc[nah] = ph_c[php]
                     nah += 1
                 php += 1
             while plp < len(pl_l) and pl_c[plp] <= tcl:
                 if nal < AH:
                     all_[nal] = pl_l[plp]
                     alp[nal] = pl_p[plp]
+                    alc[nal] = pl_c[plp]
                     nal += 1
                 plp += 1
+            if lvl_h1 and ses > 0:
+                # an H1 swing known before this bar opened and taken by it is a liquidity raid
+                for q in range(nah):
+                    if ahc[q] <= tcl - 300.0 and h5[j] > ahl[q] and ahl[q] > pen_b:
+                        pen_b = ahl[q]
+                for q in range(nal):
+                    if alc[q] <= tcl - 300.0 and l5[j] < all_[q] and all_[q] < pen_u:
+                        pen_u = all_[q]
             w = 0
             for q in range(nah):
                 if ahp[q] >= tcl - 5 * 86400.0 and not (h5[j] > ahl[q]):
                     ahl[w] = ahl[q]
                     ahp[w] = ahp[q]
+                    ahc[w] = ahc[q]
                     w += 1
             nah = w
             w = 0
@@ -371,44 +392,58 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                 if alp[q] >= tcl - 5 * 86400.0 and not (l5[j] < all_[q]):
                     all_[w] = all_[q]
                     alp[w] = alp[q]
+                    alc[w] = alc[q]
                     w += 1
             nal = w
-            # sweeps (a new one replaces an older one of the same side that never shifted)
-            if bear:
-                if sw_on[0]:
-                    veto[1] += 1
-                sw_on[0] = True
-                sw_bar[0] = j
-                sw_ext[0] = h5[j]
-                sw_ses[0] = ses
-                sw_day[0] = m5day[j]
-            elif sw_on[0] and h5[j] > sw_ext[0]:
-                sw_ext[0] = h5[j]
-            if bull:
-                if sw_on[1]:
-                    veto[1] += 1
-                sw_on[1] = True
-                sw_bar[1] = j
-                sw_ext[1] = l5[j]
-                sw_ses[1] = ses
-                sw_day[1] = m5day[j]
-            elif sw_on[1] and l5[j] < sw_ext[1]:
-                sw_ext[1] = l5[j]
+            # sweep state: a raid must close back inside within sweep_bars 5m bars
+            # (sweep_bars = 1: the raiding bar itself, the frozen reading)
+            for d in range(2):
+                pv = pen_b if d == 0 else pen_u
+                newpen = pv > -np.inf if d == 0 else pv < np.inf
+                ext_now = h5[j] if d == 0 else l5[j]
+                back = (c5[j] < pv) if d == 0 else (c5[j] > pv)
+                if newpen and (sweep_bars > 1 or back):
+                    if sw_on[d] and not sw_rec[d]:
+                        if (d == 0 and pv > sw_lvl[d]) or (d == 1 and pv < sw_lvl[d]):
+                            sw_lvl[d] = pv          # the same raid takes a further level
+                    else:
+                        if sw_on[d]:
+                            veto[1] += 1            # replaced before any shift
+                        sw_on[d] = True
+                        sw_bar[d] = j
+                        sw_lvl[d] = pv
+                        sw_ext[d] = ext_now
+                        sw_rec[d] = False
+                        sw_mss[d] = -1
+                        sw_ses[d] = ses
+                        sw_day[d] = m5day[j]
+                elif sw_on[d] and ((d == 0 and h5[j] > sw_ext[d]) or (d == 1 and l5[j] < sw_ext[d])):
+                    sw_ext[d] = ext_now
+                    if sw_mss[d] >= 0:
+                        sw_on[d] = False            # new extreme after the shift: structure failed
+                        veto[2] += 1
+                        continue
+                if sw_on[d] and not sw_rec[d]:
+                    if (d == 0 and c5[j] < sw_lvl[d]) or (d == 1 and c5[j] > sw_lvl[d]):
+                        sw_rec[d] = True
+                    elif j - sw_bar[d] + 1 >= sweep_bars:
+                        sw_on[d] = False            # the breakout held: not a sweep
             # market structure shift -> FVG -> filters -> order
             for d in range(2):
-                if not sw_on[d] or sw_bar[d] == j:
+                if not sw_on[d] or not sw_rec[d] or sw_bar[d] == j:
                     continue
-                if j - sw_bar[d] > mss_window:
-                    sw_on[d] = False
-                    veto[1] += 1
-                    continue
+                if sw_mss[d] < 0:
+                    if j - sw_bar[d] > mss_window:
+                        sw_on[d] = False
+                        veto[1] += 1
+                        continue
+                    lvl = fl5[j] if d == 0 else fh5[j]
+                    if np.isnan(lvl):
+                        continue
+                    if (d == 0 and not (c5[j] < lvl)) or (d == 1 and not (c5[j] > lvl)):
+                        continue
+                    sw_mss[d] = j
                 side = -1 if d == 0 else 1
-                lvl = fl5[j] if d == 0 else fh5[j]
-                if np.isnan(lvl):
-                    continue
-                if (d == 0 and not (c5[j] < lvl)) or (d == 1 and not (c5[j] > lvl)):
-                    continue
-                sw_on[d] = False
                 s = sw_bar[d]
                 P = np.nan
                 for k in range(j, s + 1, -1):
@@ -435,8 +470,12 @@ def _simulate(o, h, l, c, spr, k5, nymin, nyday, nydow, block,
                                 P = near
                                 break
                 if np.isnan(P):
+                    if j - sw_mss[d] < fvg_after:
+                        continue                    # wait for a gap after the shift
+                    sw_on[d] = False
                     veto[2] += 1
                     continue
+                sw_on[d] = False
                 if u_trend and trend5[j] != side:
                     veto[3] += 1
                     continue
@@ -755,7 +794,9 @@ def run_smc(spec: dict, m: Market, account: dict, *, spread_mult: float = 1.0, s
         bool(spec["be"]), int(p["mss_window"]), float(account["lot"]), float(account["lot"] * m.contract),
         float(slip), days_all, not days_all,
         bool(u["trend"]), bool(u["pd"]), bool(u["rcost_gate"] and not diag), bool(u["sl_gate"]), bool(u["caps"]),
-        bool(u["news"]), int(delay), bool(spec.get("inducement", False)))
+        bool(u["news"]), int(delay), bool(spec.get("inducement", False)),
+        int(p.get("sweep_bars", 1)), bool(p.get("lvl_london", False)), bool(p.get("lvl_h1", False)),
+        int(p.get("fvg_after", 0)))
     st = stats(rows, account["equity"])
     extra = {"r": rmul, "veto": dict(zip(VETO, veto.tolist())), "setups": slog,
              "exits": {EXIT[k]: int((rows[:, 7] == k).sum()) for k in EXIT} if len(rows) else {}}
@@ -774,7 +815,7 @@ def variant(spec: dict, **kw) -> dict:
     for k, v in kw.items():
         if k in s["params"] and k in s["use"]:
             raise KeyError(f"ambiguous variant key {k}")
-        if k in s["params"]:
+        if k in s["params"] or k in REPAIR_PARAMS:
             s["params"][k] = v
         elif k in s["use"]:
             s["use"][k] = v

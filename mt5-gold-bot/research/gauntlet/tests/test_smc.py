@@ -400,3 +400,70 @@ def test_deterministic_and_bull_bear_symmetric_counts():
     a = run_smc(spec, m, ACCT)[0]
     b = run_smc(spec, m, ACCT)[0]
     np.testing.assert_array_equal(a, b)
+
+
+# ------------------------------------------------------------------ repair-round options (defaults = frozen)
+
+def test_sweep_may_close_back_inside_a_bar_later():
+    T = day_tape()
+    d = "2024-01-09"
+    T.bar5(f"{d} 07:05", 2002.0, 2002.0, 2001.0, 2001.5)
+    T.bar5(f"{d} 07:10", 2001.5, 2001.5, 2000.5, 2001.0)
+    T.bar5(f"{d} 07:15", 2001.0, 2001.0, 2000.0, 2000.8)
+    T.bar5(f"{d} 07:20", 2000.8, 2001.5, 2000.8, 2001.5)
+    T.bar5(f"{d} 07:25", 2001.5, 2002.5, 2001.5, 2002.5)
+    T.bar5(f"{d} 07:30", 2002.5, 2006.0, 2002.0, 2005.0)     # takes 2004 and closes above it
+    T.bar5(f"{d} 07:35", 2005.0, 2005.5, 2001.0, 2001.2)     # back inside one bar later
+    T.bar5(f"{d} 07:40", 2001.2, 2001.5, 1999.0, 1999.2)     # MSS + FVG (2002.0 > 2001.5)
+    T.flat(f"{d} 07:45", "2024-01-10 00:00", 1999.2)
+    _, _, ex = run(T)
+    assert ex["veto"]["placed"] == 0
+    _, _, ex = run(T, sweep_bars=3)
+    assert ex["veto"]["placed"] == 1 and ex["setups"][0][3] == 2007.5
+
+
+def test_london_range_as_a_ny_sweep_level():
+    T = day_tape()
+    d = "2024-01-09"
+    T.flat(f"{d} 05:00", "2024-01-10 00:00", 1998.0)
+    T.bar(f"{d} 08:00", 1998.0, 1999.5, 1998.0, 1998.0)      # London high 1999.5
+    T.pattern(f"{d} 12:30", -1, 1999.5)                       # 07:30 NY takes it
+    T.flat(f"{d} 12:45", "2024-01-10 00:00", 1995.2)
+    _, _, ex = run(T, tp_mode="skip")
+    assert ex["veto"]["placed"] == 0
+    _, _, ex = run(T, tp_mode="skip", lvl_london=True)
+    assert ex["veto"]["placed"] == 1 and ex["setups"][0][2] == 1997.0
+
+
+def test_h1_swing_as_a_sweep_level():
+    T = day_tape()
+    d = "2024-01-09"
+    T.bar(f"{d} 02:00", 2000, 2005, 2000, 2000)               # Asia high 2005
+    T.flat(f"{d} 05:00", "2024-01-10 00:00", 1998.0)
+    T.bar(f"{d} 05:00", 2000.0, 2002.0, 1998.0, 1998.0)      # H1 swing high 2002, known from 08:00
+    T.flat(f"{d} 08:05", "2024-01-10 00:00", 2000.0)
+    T.pattern(f"{d} 08:30", -1, 2002.0)
+    T.flat(f"{d} 08:45", "2024-01-10 00:00", 1997.2)
+    _, _, ex = run(T)
+    assert ex["veto"]["placed"] == 0
+    _, _, ex = run(T, lvl_h1=True)
+    assert ex["veto"]["placed"] == 1 and ex["setups"][0][4] == 1986
+
+
+def test_gap_may_form_after_the_shift():
+    T = day_tape()
+    d = "2024-01-09"
+    T.bar5(f"{d} 07:05", 2002.0, 2002.0, 2001.0, 2001.5)
+    T.bar5(f"{d} 07:10", 2001.5, 2001.5, 2000.5, 2001.0)
+    T.bar5(f"{d} 07:15", 2001.0, 2001.0, 2000.0, 2000.8)
+    T.bar5(f"{d} 07:20", 2000.8, 2001.5, 2000.8, 2001.5)
+    T.bar5(f"{d} 07:25", 2001.5, 2002.5, 2001.5, 2002.5)
+    T.bar5(f"{d} 07:30", 2002.5, 2006.0, 2001.0, 2002.5)     # sweep; low 2001 leaves no gap at 07:40
+    T.bar5(f"{d} 07:35", 2002.5, 2003.0, 2001.0, 2001.2)
+    T.bar5(f"{d} 07:40", 2001.2, 2001.5, 1999.0, 1999.2)     # MSS, no gap yet
+    T.bar5(f"{d} 07:45", 1999.2, 2000.5, 1997.0, 1997.2)     # gap 2001.0 > 2000.5
+    T.flat(f"{d} 07:50", "2024-01-10 00:00", 1997.2)
+    _, _, ex = run(T)
+    assert ex["veto"]["placed"] == 0 and ex["veto"]["no_fvg"] == 1
+    _, _, ex = run(T, fvg_after=2)
+    assert ex["veto"]["placed"] == 1 and ex["setups"][0][2] == 2000.5 and ex["setups"][0][5] == 7.0
