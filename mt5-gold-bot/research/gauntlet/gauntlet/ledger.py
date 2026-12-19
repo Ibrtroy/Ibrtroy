@@ -38,6 +38,10 @@ class Ledger:
         self.path = Path(path)
         self.db = sqlite3.connect(self.path)
         self.db.executescript(SCHEMA)
+        cols = [r[1] for r in self.db.execute("PRAGMA table_info(trials)")]
+        if "reason" not in cols:  # v2: one reason code per dead trial
+            self.db.execute("ALTER TABLE trials ADD COLUMN reason TEXT")
+            self.db.commit()
 
     def new_trial(self, spec: dict, h: str, parent: str | None, generation: int, account: str,
                   note: str = "") -> int:
@@ -56,10 +60,24 @@ class Ledger:
         self.db.execute("INSERT INTO zone_access VALUES(?,?,?)", (trial_id, zone, now()))
         self.db.commit()
 
-    def finish(self, trial_id: int, furthest: str, verdict: str, score: float, sharpe: float) -> None:
-        self.db.execute("UPDATE trials SET furthest_gate=?, verdict=?, score=?, sharpe=? WHERE id=?",
-                        (furthest, verdict, score, sharpe, trial_id))
+    def finish(self, trial_id: int, furthest: str, verdict: str, score: float, sharpe: float,
+               reason: str = "") -> None:
+        self.db.execute("UPDATE trials SET furthest_gate=?, verdict=?, score=?, sharpe=?, reason=? WHERE id=?",
+                        (furthest, verdict, score, sharpe, reason, trial_id))
         self.db.commit()
+
+    def funnel(self, since_id: int = 0) -> dict:
+        """How many trials died at each gate and why (the Logger view)."""
+        rows = self.db.execute("SELECT furthest_gate, COALESCE(reason,''), spec FROM trials WHERE id>?",
+                               (since_id,)).fetchall()
+        by_gate, by_reason, by_family = {}, {}, {}
+        for g, r, sp in rows:
+            by_gate[g] = by_gate.get(g, 0) + 1
+            by_reason[r or "unrecorded"] = by_reason.get(r or "unrecorded", 0) + 1
+            spd = json.loads(sp)
+            key = f"{spd['family']}@M{spd.get('tf', 1)}"
+            by_family[key] = by_family.get(key, 0) + 1
+        return {"trials": len(rows), "furthest_gate": by_gate, "reason": by_reason, "family_tf": by_family}
 
     def diagnose(self, trial_id: int, text: str) -> None:
         self.db.execute("INSERT INTO diagnoses VALUES(?,?,?)", (trial_id, now(), text))

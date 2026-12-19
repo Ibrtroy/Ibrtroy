@@ -1,7 +1,29 @@
 {
-  "_note": "Gold: 0.01 lot = 1 oz, so a 1$ move = 1$ P&L per 0.01 lot. slip is per fill in price units [estimate]. dd_cap = account kill switch.",
-  "accounts": [
-    {"name": "acct_500", "equity": 500, "lot": 0.01, "slip": 0.05, "comm_per_lot": 0.0, "dd_cap": 0.20},
-    {"name": "acct_2000", "equity": 2000, "lot": 0.01, "slip": 0.05, "comm_per_lot": 0.0, "dd_cap": 0.20}
-  ]
+ "_note": "Gold: 0.01 lot = 1 oz, so a 1$ move = 1$ P&L per 0.01 lot. slip is per fill in price units [estimate]. dd_cap = account kill switch. risk_lock is fixed by the human and cannot be searched or mutated (v2).",
+ "accounts": [
+  {
+   "name": "acct_500",
+   "equity": 500,
+   "lot": 0.01,
+   "slip": 0.05,
+   "comm_per_lot": 0.0,
+   "dd_cap": 0.2,
+   "risk_lock": {
+    "sl_pct": 0.02,
+    "daily_dd_pct": 0.04
+   }
+  },
+  {
+   "name": "acct_2000",
+   "equity": 2000,
+   "lot": 0.01,
+   "slip": 0.05,
+   "comm_per_lot": 0.0,
+   "dd_cap": 0.2,
+   "risk_lock": {
+    "sl_pct": 0.02,
+    "daily_dd_pct": 0.04
+   }
+  }
+ ]
 }

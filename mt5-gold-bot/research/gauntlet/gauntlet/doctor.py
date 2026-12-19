@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .signals import ema, roll_mean
-from .spec import FAMILY_DEFAULTS, RANGES, clip, mutate
+from .spec import FAMILY_DEFAULTS, TIMEFRAMES, clip, mutate, tf_of
 
 Z1_GATES = {"G0", "G1", "G2", "G3", "G4", "G5", "G6"}
 
@@ -38,8 +38,8 @@ def basket_table(b: np.ndarray, z1) -> dict[str, np.ndarray]:
     """Per-basket features measured at the basket's open bar (Z1 only)."""
     d = z1.derived()
     i = b[:, 0].astype(int)
-    trend = ema(z1.c, 600)
-    ratio = d["atr"] / np.maximum(roll_mean(d["atr"], 1440), 1e-12)
+    trend = ema(z1.c, max(20, 600 // z1.tf))
+    ratio = d["atr"] / np.maximum(roll_mean(d["atr"], max(2, 1440 // z1.tf)), 1e-12)
     side = b[:, 2]
     aligned = np.where(side > 0, z1.c[i] > trend[i], z1.c[i] < trend[i])
     return {"pnl": b[:, 5], "hour": d["hour"][i], "weekday": d["weekday"][i], "ratio": ratio[i],
@@ -70,10 +70,19 @@ def propose(spec: dict, blinded: list[dict], b: np.ndarray, z1, rng: random.Rand
     met = failed["metrics"]
     P: list[Proposal] = []
     bk = spec["basket"]
+    tf = tf_of(spec)
+    higher = [t for t in TIMEFRAMES if t > tf]
 
     def add(s, why):
         P.append(Proposal(s, why))
 
+    if sym & {"cost_dominated", "cost_sensitive"} and higher:
+        add(mutate(spec, "tf", rng, tf=higher[0]),
+            f"costs dominate on M{tf}: move to M{higher[0]} where ATR is larger against the same spread")
+    if spec["family"] == "session_drift" and sym & {"no_edge_z1", "entry_no_better_than_random"}:
+        add(mutate(spec, "flip", rng), "calendar edge has the wrong sign here: test the opposite side")
+        p2 = dict(spec["params"], entry_min=int((spec["params"]["entry_min"] + 60 * 2) % 1440 // tf * tf))
+        add(dict(spec, params=p2), "shift the drift window by 2 hours")
     if "account_infeasible" in sym:
         sl_usd = met.get("basket_sl_usd", 1.0)
         atr = max(met.get("recent_m1_atr", 1.0), 1e-9)
@@ -82,9 +91,9 @@ def propose(spec: dict, blinded: list[dict], b: np.ndarray, z1, rng: random.Rand
         if k >= 1 and k < bk["max_orders"]:
             add(mutate(spec, "set", rng, section="basket", key="max_orders", value=k),
                 f"basket SL only covers {met.get('sl_distance_usd_move')}$ vs ATR {atr:.2f}: cap orders at {k}")
-        s = mutate(spec, "set", rng, section="basket", key="sl_pct", value=RANGES["sl_pct"][1])
-        add(mutate(s, "set", rng, section="basket", key="max_orders", value=1),
-            "single order at the 2% risk ceiling: the only size the account can carry")
+        if bk["max_orders"] > 1:
+            add(mutate(spec, "set", rng, section="basket", key="max_orders", value=1),
+                "single order: risk is locked, so depth is the only thing that can shrink")
     if "too_few_baskets" in sym:
         s = mutate(spec, "session", rng, session=[0, 24])
         add(s, "too few baskets: open the session filter to 24h")
@@ -118,8 +127,8 @@ def propose(spec: dict, blinded: list[dict], b: np.ndarray, z1, rng: random.Rand
         if T["aligned"].any() and (~T["aligned"]).any():
             a, c = pnl[T["aligned"]].mean(), pnl[~T["aligned"]].mean()
             if a > c and spec["filters"].get("trend_len", 0) == 0:
-                add(mutate(spec, "trend_filter", rng, length=600),
-                    f"with-trend baskets avg {a:.2f}$ vs counter-trend {c:.2f}$: trade with EMA600")
+                add(mutate(spec, "trend_filter", rng, length=max(20, 600 // tf)),
+                    f"with-trend baskets avg {a:.2f}$ vs counter-trend {c:.2f}$: trade with the 10h EMA")
         deep = T["depth"] >= bk["max_orders"]
         if deep.any() and pnl[deep].sum() < 0 and bk["max_orders"] > 1:
             add(mutate(spec, "set", rng, section="basket", key="max_orders", value=bk["max_orders"] - 1),
@@ -130,9 +139,9 @@ def propose(spec: dict, blinded: list[dict], b: np.ndarray, z1, rng: random.Rand
         if (r == 3).mean() > 0.3:
             add(mutate(spec, "set", rng, section="basket", key="tp_atr", value=clip("tp_atr", bk["tp_atr"] * 0.75)),
                 f"{(r == 3).mean():.0%} of baskets end on the time stop: closer TP")
-        if (r == 2).mean() > 0.3:
-            add(mutate(spec, "set", rng, section="basket", key="sl_pct", value=clip("sl_pct", bk["sl_pct"] * 1.25)),
-                f"{(r == 2).mean():.0%} of baskets hit the basket SL: more room")
+        if (r == 2).mean() > 0.3 and bk["max_orders"] > 1:
+            add(mutate(spec, "set", rng, section="basket", key="max_orders", value=bk["max_orders"] - 1),
+                f"{(r == 2).mean():.0%} of baskets hit the basket SL: fewer orders give each one more room")
         if (r == 1).mean() > 0.7:
             add(mutate(spec, "set", rng, section="basket", key="tp_atr", value=clip("tp_atr", bk["tp_atr"] * 1.4)),
                 f"{(r == 1).mean():.0%} wins are small TPs while losses are large: let winners run")
@@ -143,7 +152,12 @@ def propose(spec: dict, blinded: list[dict], b: np.ndarray, z1, rng: random.Rand
             add(mutate(spec, "family", rng, family=fam),
                 f"{g_fails + 1} entry failures in this lineage: stop polishing noise, switch to {fam}")
 
-    if "cost_sensitive" in sym:
+    if "low_return" in sym:
+        if bk["max_orders"] < 5:
+            add(mutate(spec, "set", rng, section="basket", key="max_orders", value=bk["max_orders"] + 1),
+                "edge is real but too small to matter: one more order per basket (risk stays locked)")
+        add(mutate(spec, "session", rng, session=[0, 24]), "edge too small: trade it all day for more baskets")
+    if "cost_sensitive" in sym or "cost_dominated" in sym:
         s = mutate(spec, "set", rng, section="basket", key="tp_atr", value=clip("tp_atr", bk["tp_atr"] * 1.4))
         add(mutate(s, "set", rng, section="basket", key="step_atr", value=clip("step_atr", bk["step_atr"] * 1.3)),
             "spread eats the edge: bigger targets and steps")
@@ -170,8 +184,8 @@ def propose(spec: dict, blinded: list[dict], b: np.ndarray, z1, rng: random.Rand
         if bk["max_orders"] > 1:
             add(mutate(spec, "set", rng, section="basket", key="max_orders", value=bk["max_orders"] - 1),
                 f"{failed['gate']} failed (outside Z1, blind): reduce basket depth")
-        add(mutate(spec, "set", rng, section="basket", key="sl_pct", value=clip("sl_pct", bk["sl_pct"] * 0.75)),
-            f"{failed['gate']} failed (blind): smaller risk per basket")
+        add(mutate(spec, "set", rng, section="basket", key="tp_atr", value=clip("tp_atr", bk["tp_atr"] * 0.8)),
+            f"{failed['gate']} failed (blind): take profit sooner, shorter exposure")
         simp = dict(spec, filters=dict(spec["filters"], atr_regime=[0.0, 99.0], weekdays=[0, 1, 2, 3, 4]))
         add(simp, f"{failed['gate']} failed (blind): remove fitted filters (simpler generalises better)")
 

@@ -11,7 +11,7 @@ from gauntlet import doctor
 from gauntlet.evolve import evolve
 from gauntlet.gates import ORDER, Gauntlet
 from gauntlet.ledger import Ledger
-from gauntlet.market import Market
+from gauntlet.market import Market, resample
 from gauntlet.spec import SEED_SWING_BASKET
 from gauntlet.stats_tools import dsr, expected_max_sr, psr
 
@@ -27,15 +27,20 @@ def synth(n, seed, start=1_500_000_000, drift=0.0):
 
 
 class FakeZones:
-    def __init__(self):
-        self.z1 = synth(60_000, 1)
-        self.z2 = synth(30_000, 2, start=1_600_000_000)
-        self.z3 = {"chop": synth(5000, 3)}
-        self.z4 = {"XAG": synth(5000, 4)}
+    def __init__(self, tf=1):
+        self.tf = tf
+        r = lambda m: resample(m, tf)
+        self.z1 = r(synth(60_000, 1))
+        self.z2 = r(synth(30_000, 2, start=1_600_000_000))
+        self.z3 = {"chop": r(synth(5000, 3))}
+        self.z4 = {"XAG": r(synth(5000, 4))}
         self.gold = self.z1
 
+    def at(self, tf):
+        return self if tf == self.tf else FakeZones(tf)
+
     def z5(self, n=2):
-        return {"boot_0": synth(5000, 5), "vol_x2": synth(5000, 6)}
+        return {"boot_0": resample(synth(5000, 5), self.tf), "vol_x2": resample(synth(5000, 6), self.tf)}
 
     def recent_volatility(self):
         return 0.5

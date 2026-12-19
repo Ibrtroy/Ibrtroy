@@ -12,7 +12,7 @@ import numpy as np
 from . import report
 from .gates import Gauntlet
 from .ledger import Ledger
-from .spec import SEED_SWING_BASKET, run as run_spec, spec_hash
+from .spec import SEED_SWING_BASKET, lock_risk, run as run_spec, spec_hash, tf_of
 from .zones import Zones, describe
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,25 +32,41 @@ def cmd_run(a):
     spec = load_spec(a.spec)
     info = describe(z)
     for acct in accounts(a.account):
-        tid = led.new_trial(spec, spec_hash(spec), None, 0, acct["name"], "manual run")
+        spec_l = lock_risk(spec, acct)
+        tid = led.new_trial(spec_l, spec_hash(spec_l), None, 0, acct["name"], "manual run")
         g = Gauntlet(z, acct, led, tid, stop_on_fail=not a.all_gates)
-        rep = g.run(spec)
-        led.finish(tid, rep.furthest, rep.verdict, rep.score(), rep.z1_stats.get("sharpe", 0.0))
-        rid = f"{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{spec_hash(spec)}-{acct['name']}"
-        out = report.write(rid, spec, acct, rep, info, led.n_trials())
+        rep = g.run(spec_l)
+        led.finish(tid, rep.furthest, rep.verdict, rep.score(), rep.z1_stats.get("sharpe", 0.0), rep.reason)
+        rid = f"{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{spec_hash(spec_l)}-{acct['name']}"
+        z1 = z.at(tf_of(spec_l)).z1
+        att = None
+        if a.veto:
+            from .diagnostics import attribution
+            att = attribution(spec_l, z1, acct)
+        out = report.write(rid, spec_l, acct, rep, info, led.n_trials(), z1=z1, attrib=att)
         print(f"{acct['name']}: {rep.verdict} at {rep.furthest} -> {out}")
 
 
 def cmd_evolve(a):
     from .evolve import evolve
+    from .diagnostics import attribution
     z, led = Zones.build(), Ledger()
     acct = accounts([a.account])[0]
+    since = led.db.execute("SELECT COALESCE(MAX(id),0) FROM trials").fetchone()[0]
     top = evolve(z, acct, led, budget=a.budget, children=a.children, seed=a.seed)
     info = describe(z)
-    for m in top[:3]:
+    fun = led.funnel(since)
+    best_per_family = {}
+    for m in top:
+        best_per_family.setdefault(m.spec["family"], m)
+    for m in list(best_per_family.values()):
+        z1 = z.at(tf_of(m.spec)).z1
         rid = f"{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{m.hash}-{acct['name']}-evolved"
-        report.write(rid, m.spec, acct, m.report, info, led.n_trials())
-        print(f"top {m.hash} {m.spec['family']} -> {m.furthest} {m.verdict} score={m.score:.2f}")
+        report.write(rid, m.spec, acct, m.report, info, led.n_trials(), z1=z1,
+                     attrib=attribution(m.spec, z1, acct), funnel=fun)
+        print(f"best {m.spec['family']:<15} M{tf_of(m.spec)} {m.hash} -> {m.furthest} {m.verdict} "
+              f"({m.report.reason}) score={m.score:.2f}")
+    print(json.dumps(fun, indent=1))
     led.export_jsonl(ROOT / "runs" / "ledger.jsonl")
 
 
@@ -96,6 +112,24 @@ def cmd_parity(a):
                       "dukascopy_spread_median": float(np.median(g.spr[-60 * 24 * 20:]))}, indent=1))
 
 
+def cmd_crosscheck(a):
+    from .crosscheck import crosscheck
+    z = Zones.build(with_unseen=False)
+    spec = lock_risk(load_spec(a.spec), accounts([a.account])[0])
+    m = z.at(tf_of(spec)).z1
+    if a.months:
+        m = m.slice(m.t >= m.t[-1] - a.months * 30 * 86400)
+    print(json.dumps(crosscheck(spec, m, accounts([a.account])[0]), indent=1, default=float))
+
+
+def cmd_veto(a):
+    from .diagnostics import attribution
+    z = Zones.build(with_unseen=False)
+    acct = accounts([a.account])[0]
+    spec = lock_risk(load_spec(a.spec), acct)
+    print(json.dumps(attribution(spec, z.at(tf_of(spec)).z1, acct), indent=1, default=float))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="gauntlet")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -104,6 +138,7 @@ def main(argv=None):
     r.add_argument("--spec")
     r.add_argument("--account", nargs="*")
     r.add_argument("--all-gates", action="store_true", help="diagnostic: do not stop at first failure")
+    r.add_argument("--veto", action="store_true", help="add the veto scorecard to the report")
     e = sub.add_parser("evolve")
     e.add_argument("--account", default="acct_2000")
     e.add_argument("--budget", type=int, default=300)
@@ -115,6 +150,15 @@ def main(argv=None):
     p = sub.add_parser("parity")
     p.add_argument("--broker", required=True)
     sub.add_parser("export")
+    c = sub.add_parser("crosscheck", help="second engine (vectorbt) on the simple setting")
+    c.add_argument("--spec")
+    c.add_argument("--account", default="acct_2000")
+    c.add_argument("--months", type=int, default=12)
+    v = sub.add_parser("veto", help="veto scorecard: is every filter worth its blocked trades?")
+    v.add_argument("--spec")
+    v.add_argument("--account", default="acct_2000")
+    f = sub.add_parser("funnel")
+    f.add_argument("--since", type=int, default=0)
     a = ap.parse_args(argv)
     if a.cmd == "zones":
         print(json.dumps(describe(Zones.build()), indent=1))
@@ -126,6 +170,12 @@ def main(argv=None):
         cmd_exam(a)
     elif a.cmd == "parity":
         cmd_parity(a)
+    elif a.cmd == "crosscheck":
+        cmd_crosscheck(a)
+    elif a.cmd == "veto":
+        cmd_veto(a)
+    elif a.cmd == "funnel":
+        print(json.dumps(Ledger().funnel(a.since), indent=1))
     elif a.cmd == "export":
         Ledger().export_jsonl(ROOT / "runs" / "ledger.jsonl")
 

@@ -1,0 +1,397 @@
+{
+ "verdict": "REJECT",
+ "furthest_gate": "G6",
+ "z1": {
+  "n": 224,
+  "net": 601.9816869432366,
+  "pf": 1.4007427904667034,
+  "win": 0.53125,
+  "exp": 2.687418245282306,
+  "sharpe": 0.12679864465570065,
+  "max_dd_usd": 135.93445022931792,
+  "max_dd_pct": 0.06181379072288064,
+  "avg_orders": 1.0,
+  "cost": 144.04800000000012,
+  "cost_share": 0.06602594687550538,
+  "avg_win": 17.681902690698635,
+  "avg_loss": 14.3063307928562,
+  "payoff": 1.2359495210000326,
+  "breakeven_win": 0.44723728805503093,
+  "worst_basket": -47.191009604262035
+ },
+ "survival": {
+  "formula": "(WFA windows + stressed MC paths with PF>=1.15 and DD<=cap) / total",
+  "wfa_windows": 7,
+  "wfa_ok": 3,
+  "mc_paths": 0,
+  "mc_ok": 0,
+  "score": 0.42857142857142855,
+  "note": "MC not reached (failed earlier): score covers WFA windows only"
+ },
+ "gates": [
+  {
+   "gate": "G0",
+   "passed": true,
+   "metrics": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "baskets": 224,
+    "fixed_lot": true,
+    "risk_lock": {
+     "sl_pct": 0.02,
+     "daily_dd_pct": 0.04
+    },
+    "sl_distance_usd_move": 40.0,
+    "recent_m1_atr": 8.931,
+    "median_spread": 0.27,
+    "feasible_account": true,
+    "full_basket_lots": 0.01,
+    "basket_sl_usd": 40.0
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G1",
+   "passed": true,
+   "metrics": {
+    "n": 224,
+    "pf": 1.4007427904667034,
+    "net": 601.9816869432366,
+    "win": 0.53125,
+    "exp": 2.687418245282306,
+    "max_dd_pct": 0.06181379072288064,
+    "avg_orders": 1.0,
+    "cost": 144.04800000000012,
+    "cost_share": 0.06602594687550538,
+    "payoff": 1.2359495210000326,
+    "breakeven_win": 0.44723728805503093,
+    "annual_return": 0.075405235208511,
+    "years": 3.9916438512434405
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G2",
+   "passed": true,
+   "metrics": {
+    "strategy_net": 601.9816869432366,
+    "random_p95": 257.6922444055092,
+    "random_median": -103.80416393185101,
+    "percentile_vs_random": 1.0,
+    "runs": 200
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G3",
+   "passed": true,
+   "metrics": {
+    "pf_spread_x1.5": 1.357930297283138,
+    "pf_spread_x2.5_slip_x3": 1.236742969947588,
+    "net_x1.5": 545.367558528962,
+    "net_x2.5": 107.69383494513613
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G4",
+   "passed": true,
+   "metrics": {
+    "net_delay1": 597.4558235006411,
+    "pf_delay1": 1.3790883063396004
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G5",
+   "passed": true,
+   "metrics": {
+    "neighbours": 9,
+    "positive_share": 0.8888888888888888,
+    "min_pf": 0.9055266473104706,
+    "worst": [
+     [
+      "start_min-20%",
+      0.906
+     ],
+     [
+      "start_min+20%",
+      1.004
+     ],
+     [
+      "tp_atr-20%",
+      1.384
+     ]
+    ]
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G6",
+   "passed": false,
+   "metrics": {
+    "windows": 7,
+    "positive_share": 0.42857142857142855,
+    "median_exp": -1.159538364548687,
+    "detail": [
+     {
+      "window": 4033,
+      "pick": "start_min+20%",
+      "n": 20,
+      "net": -32.678285414752736,
+      "exp": -1.6339142707376368,
+      "pf": 0.8333965503128153,
+      "dd": 0.05727409696788819
+     },
+     {
+      "window": 4034,
+      "pick": "start_min+20%",
+      "n": 16,
+      "net": -78.39478209740219,
+      "exp": -4.899673881087637,
+      "pf": 0.5002237736312332,
+      "dd": 0.03919739104870109
+     },
+     {
+      "window": 4035,
+      "pick": "start_min-20%",
+      "n": 8,
+      "net": 7.615734375083775,
+      "exp": 0.9519667968854719,
+      "pf": 1.1749427775521095,
+      "dd": 0.020670172501336896
+     },
+     {
+      "window": 4036,
+      "pick": "start_min+20%",
+      "n": 27,
+      "net": -112.66370481271224,
+      "exp": -4.172729807878231,
+      "pf": 0.4911424016295117,
+      "dd": 0.056547984557204244
+     },
+     {
+      "window": 4037,
+      "pick": "base",
+      "n": 44,
+      "net": -51.01968804014223,
+      "exp": -1.159538364548687,
+      "pf": 0.8420692075759779,
+      "dd": 0.059190185646820465
+     },
+     {
+      "window": 4038,
+      "pick": "base",
+      "n": 27,
+      "net": 74.47687170065228,
+      "exp": 2.7584026555797143,
+      "pf": 1.6069612187269007,
+      "dd": 0.020859324343029464
+     },
+     {
+      "window": 4039,
+      "pick": "time_stop-20%",
+      "n": 30,
+      "net": 276.8320888170283,
+      "exp": 9.227736293900943,
+      "pf": 2.071557076849849,
+      "dd": 0.03966724277396484
+     }
+    ]
+   },
+   "symptoms": [
+    "unstable_over_time"
+   ]
+  }
+ ],
+ "blowup": {
+  "designed_worst_basket_usd": -40.0,
+  "designed_worst_basket_pct": -0.02,
+  "gap_risk": "a gap through the basket stop fills at the open, so loss can exceed the designed SL",
+  "observed_worst_basket_z1": {
+   "pnl": -45.984576510696115,
+   "mae": -47.91471804304365,
+   "orders": 1,
+   "exit": "sl"
+  },
+  "daily_lock_pct": 0.04,
+  "consecutive_full_stops_to_dd_cap": 10
+ },
+ "kill_switches": [
+  "basket stop: close all orders at -2.0% of equity",
+  "daily lock: stop for the day at -4.0% (realised + floating)",
+  "max orders per basket: 1 at a fixed 0.01 lot (no martingale)",
+  "spread freeze: no entries or adds above 0.6 spread",
+  "rollover: no entries 20:45-23:15 UTC, flatten 20:50 UTC",
+  "news: NFP blackout 12:00-14:30 UTC first Friday + volatility-spike block",
+  "account kill: stop the EA if drawdown reaches 20%"
+ ],
+ "ledger_trials": 905,
+ "reason": "unstable",
+ "illusion_z1": {
+  "winning_hours": 0.53125,
+  "hours_with_trades": 224,
+  "winning_days": 0.5339366515837104,
+  "days_with_trades": 221,
+  "winning_weeks": 0.5472972972972973,
+  "weeks_with_trades": 148,
+  "win_rate": 0.53125,
+  "breakeven_win_rate": 0.44723728805503093,
+  "longest_win_streak": 8,
+  "streak_profit_usd": 88.83709562191143,
+  "full_period_net_usd": 601.9816869432366,
+  "full_period_return": 0.3009908434716183,
+  "worst_basket_usd": -47.191009604262035,
+  "verdict": "clips and the full period agree"
+ },
+ "veto_scorecard": {
+  "base_net": {
+   "first_half": 135.3857083778289,
+   "second_half": 450.5172303373338
+  },
+  "components": {
+   "session": {
+    "first_half": {
+     "saved_usd": 67.37875834329088,
+     "blocked_baskets": 4,
+     "blocked_pnl_usd": -69.97293973752994
+    },
+    "second_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "kind": "filter",
+    "verdict": "inconsistent_curve_fit_risk"
+   },
+   "weekdays": {
+    "first_half": {
+     "saved_usd": -13.397733710916327,
+     "blocked_baskets": 49,
+     "blocked_pnl_usd": 15.740018904362387
+    },
+    "second_half": {
+     "saved_usd": -15.556697157446251,
+     "blocked_baskets": 62,
+     "blocked_pnl_usd": 15.61188705821587
+    },
+    "kind": "filter",
+    "verdict": "hurts"
+   },
+   "trend_filter": {
+    "first_half": {
+     "saved_usd": 116.78960653196145,
+     "blocked_baskets": 32,
+     "blocked_pnl_usd": -121.06811572995412
+    },
+    "second_half": {
+     "saved_usd": -116.65829654525669,
+     "blocked_baskets": 30,
+     "blocked_pnl_usd": 119.93234367151672
+    },
+    "kind": "filter",
+    "verdict": "inconsistent_curve_fit_risk"
+   },
+   "atr_regime": {
+    "first_half": {
+     "saved_usd": 273.1963768914925,
+     "blocked_baskets": 119,
+     "blocked_pnl_usd": -252.01219050294594
+    },
+    "second_half": {
+     "saved_usd": 78.91835244110098,
+     "blocked_baskets": 109,
+     "blocked_pnl_usd": -79.44267470202749
+    },
+    "kind": "filter",
+    "verdict": "earns_its_keep"
+   },
+   "news_guard": {
+    "first_half": {
+     "saved_usd": 36.513102888895446,
+     "blocked_baskets": 6,
+     "blocked_pnl_usd": -41.81137143390242
+    },
+    "second_half": {
+     "saved_usd": 6.832783120868498,
+     "blocked_baskets": 2,
+     "blocked_pnl_usd": -6.957933596541352
+    },
+    "kind": "guard",
+    "verdict": "earns_its_keep"
+   },
+   "rollover_guard": {
+    "first_half": {
+     "saved_usd": -24.342972717802695,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "second_half": {
+     "saved_usd": -102.60943405914304,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "kind": "guard",
+    "verdict": "hurts"
+   },
+   "spread_freeze": {
+    "first_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "second_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "kind": "guard",
+    "verdict": "no_effect"
+   },
+   "daily_lock": {
+    "first_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "second_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "kind": "guard",
+    "verdict": "no_effect"
+   }
+  },
+  "rule": "a filter stays only if removing it loses money in BOTH halves of Z1. Guards (news, rollover, spread, daily lock) are safety and stay whatever they cost."
+ },
+ "funnel": {
+  "trials": 300,
+  "furthest_gate": {
+   "G0": 76,
+   "G1": 131,
+   "G5": 22,
+   "G6": 25,
+   "G7": 46
+  },
+  "reason": {
+   "infeasible": 76,
+   "no_edge": 107,
+   "cliff": 22,
+   "low_return": 24,
+   "unstable": 25,
+   "regime_decay": 46
+  },
+  "family_tf": {
+   "session_drift@M60": 1,
+   "session_drift@M1": 1,
+   "session_drift@M15": 70,
+   "orb@M15": 53,
+   "breakout@M15": 52,
+   "mean_revert@M15": 46,
+   "swing_reversal@M15": 41,
+   "trend_pullback@M15": 36
+  }
+ },
+ "unseen": "Optimiser and doctor saw Z1 only (2016-2019 minus stress windows). Never seen by them: Z2 2020-2023, Z3 stress windows, Z4 other markets, Z5 synthetic, and Z6 2024-2026 (sealed)."
+}

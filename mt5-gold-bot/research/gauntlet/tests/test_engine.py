@@ -33,7 +33,7 @@ def test_long_take_profit_next_bar_open_fill():
     o, h, l, c = bars(highs={3: 101.5})
     b = run(o, h, l, c)
     assert len(b) == 1
-    open_i, close_i, side, k, lots, pnl, mae, reason, avg = b[0]
+    open_i, close_i, side, k, lots, pnl, mae, reason, avg = b[0][:9]
     assert (open_i, close_i, side, k, reason) == (2, 3, 1, 1, 1)
     assert avg == pytest.approx(100.1)          # ask = bid open + spread
     assert pnl == pytest.approx(1.0)            # 0.01 lot * 100 oz * (101.1 - 100.1)
@@ -42,7 +42,7 @@ def test_long_take_profit_next_bar_open_fill():
 def test_grid_adds_fixed_lot_then_basket_stop():
     o, h, l, c = bars(lows={3: 97.8, 4: 95.0}, highs={3: 98.0})
     b = run(o, h, l, c)
-    _, close_i, _, k, lots, pnl, _, reason, avg = b[0]
+    _, close_i, _, k, lots, pnl, _, reason, avg = b[0][:9]
     assert k == 3 and lots == pytest.approx(0.03)   # no martingale: 3 x 0.01
     assert avg == pytest.approx(99.1)               # (100.1 + 99.1 + 98.1) / 3
     assert (close_i, reason) == (4, 2)
@@ -71,7 +71,7 @@ def test_gap_through_stop_fills_at_open():
 def test_short_mirror_take_profit():
     o, h, l, c = bars(lows={3: 98.5})
     b = run(o, h, l, c, side=-1)
-    _, _, side, _, _, pnl, _, reason, avg = b[0]
+    _, _, side, _, _, pnl, _, reason, avg = b[0][:9]
     assert side == -1 and reason == 1
     assert avg == pytest.approx(100.0)              # sell at bid open
     assert pnl == pytest.approx(1.0)                # exit ask 99.0

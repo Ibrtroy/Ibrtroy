@@ -14,7 +14,7 @@ import numpy as np
 
 from . import signals
 from .engine import stats
-from .spec import build_signal, neighbours, run
+from .spec import build_signal, lock_risk, neighbours, risk_lock, run, tf_of
 from .stats_tools import dsr
 
 THRESH = {
@@ -22,6 +22,8 @@ THRESH = {
     "sl_vs_atr": 3.0,          # basket SL distance at full size >= 3 x recent M1 ATR
     "sl_vs_spread": 10.0,
     "g1_pf": 1.15,
+    "g1_min_annual_return": 0.05,   # pre-registered: >= 5% a year on the account in Z1
+    "g1_max_cost_share": 0.50,      # costs may not eat more than half of pre-cost profits
     "g2_pct": 95,
     "g2_runs": 200,
     "g3_pf": 1.05,
@@ -38,6 +40,18 @@ THRESH = {
     "g11_dd": 0.30,
     "g12_dsr": 0.95,
     "survival_pf": 1.15,
+}
+# Fixed taxonomy of why a trial died (one code per trial, from the first failed gate).
+REASON_CODES = {
+    "account_infeasible": "infeasible", "too_few_baskets": "infeasible", "martingale": "martingale",
+    "lookahead": "leakage", "bad_data": "leakage",
+    "no_edge_z1": "no_edge", "low_return": "low_return", "cost_dominated": "cost_dominated",
+    "entry_no_better_than_random": "random_entry", "cost_sensitive": "cost_fragile",
+    "latency_sensitive": "delay_fragile", "parameter_cliff": "cliff", "no_neighbours": "cliff",
+    "unstable_over_time": "unstable", "no_wf_windows": "unstable", "oos_decay": "regime_decay",
+    "drawdown_tail": "tail_dd", "fails_in_stress": "stress", "no_stress_data": "stress",
+    "does_not_generalise": "unseen", "no_unseen_data": "unseen", "fails_synthetic": "synthetic",
+    "likely_luck_given_trials": "dsr",
 }
 ORDER = ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12"]
 
@@ -58,6 +72,7 @@ class Report:
     survival: dict
     verdict: str
     furthest: str
+    reason: str = ""
 
     def score(self) -> float:
         k = ORDER.index(self.furthest) if self.furthest in ORDER else len(ORDER)
@@ -88,7 +103,8 @@ def _half_years(m, b):
 class Gauntlet:
     def __init__(self, zones, account: dict, ledger=None, trial_id=None, seed: int = 7,
                  stop_on_fail: bool = True):
-        self.z, self.acct, self.ledger, self.tid = zones, account, ledger, trial_id
+        self.zones, self.acct, self.ledger, self.tid = zones, account, ledger, trial_id
+        self.z = zones
         self.rng = np.random.default_rng(seed)
         self.stop = stop_on_fail
         self.cap = account.get("dd_cap", THRESH["dd_cap"])
@@ -117,27 +133,54 @@ class Gauntlet:
             a[k:] += noise
         no_peek = bool(np.array_equal(build_signal(spec, part)[:k], build_signal(spec, alt)[:k]))
         enough = s1["n"] >= THRESH["min_baskets"]
+        # martingale guard: the lot may never grow with depth or after a loss
+        lot = self.acct["lot"]
+        bad_keys = [k for k in ("lot_mult", "martingale", "lot_step", "recovery")
+                    if k in spec.get("basket", {}) or k in spec.get("risk", {})]
+        lots_fixed = bool(len(b1) == 0 or np.allclose(b1[:, 4], b1[:, 3] * lot))
+        no_marti = not bad_keys and lots_fixed
         m = {"data_ok": ok_data, "no_lookahead": no_peek, "baskets": s1["n"],
+             "fixed_lot": no_marti, "risk_lock": risk_lock(self.acct),
              "sl_distance_usd_move": round(sl_dist, 3), "recent_m1_atr": round(atr_recent, 3),
              "median_spread": round(spr_med, 3), "feasible_account": bool(feas),
              "full_basket_lots": full_lots, "basket_sl_usd": sl_usd}
         sym = []
+        if not ok_data:
+            sym.append("bad_data")
+        if not no_peek:
+            sym.append("lookahead")
+        if not no_marti:
+            sym.append("martingale")
         if not feas:
             sym.append("account_infeasible")
         if not enough:
             sym.append("too_few_baskets")
-        return Result("G0", ok_data and no_peek and feas and enough, m, sym)
+        return Result("G0", ok_data and no_peek and no_marti and feas and enough, m, sym)
 
     def g1(self, spec, b1, s1, sig):
-        ok = s1["pf"] >= THRESH["g1_pf"] and s1["exp"] > 0
-        return Result("G1", ok, {k: s1[k] for k in ("n", "pf", "net", "win", "exp", "max_dd_pct", "avg_orders")},
-                      [] if ok else ["no_edge_z1"])
+        z1 = self.z.z1
+        years = max((z1.t[-1] - z1.t[0]) / (365.25 * 86400), 1e-9)
+        annual = s1["net"] / self.acct["equity"] / years
+        edge = s1["pf"] >= THRESH["g1_pf"] and s1["exp"] > 0
+        ret_ok = annual >= THRESH["g1_min_annual_return"]
+        cost_ok = s1["cost_share"] <= THRESH["g1_max_cost_share"]
+        m = {k: s1[k] for k in ("n", "pf", "net", "win", "exp", "max_dd_pct", "avg_orders", "cost",
+                                "cost_share", "payoff", "breakeven_win")}
+        m.update(annual_return=annual, years=years)
+        sym = []
+        if not cost_ok:
+            sym.append("cost_dominated")
+        if not edge:
+            sym.append("no_edge_z1")
+        elif not ret_ok:
+            sym.append("low_return")
+        return Result("G1", edge and ret_ok and cost_ok, m, sym)
 
     def g2(self, spec, b1, s1, sig):
         z1 = self.z.z1
         d = z1.derived()
         allowed = signals.apply_filters(np.ones(len(z1), np.int8), z1.c, d["atr"], d["hour"], d["weekday"],
-                                        spec["filters"]) != 0
+                                        spec["filters"], z1.tf) != 0
         pos = np.flatnonzero(allowed)
         n_sig = int((sig != 0).sum())
         long_frac = float((sig > 0).sum() / max(n_sig, 1))
@@ -226,7 +269,7 @@ class Gauntlet:
                       [] if ok else ["oos_decay"])
 
     def g8(self, spec, b1, s1, sig):
-        b = np.vstack([b1, getattr(self, "b2", np.empty((0, 9)))])
+        b = np.vstack([b1, getattr(self, "b2", np.empty((0, 10)))])
         eq0 = self.acct["equity"]
         spr_med = float(np.median(self.z.z1.spr))
         sl_usd = spec["basket"]["sl_pct"] * eq0
@@ -297,6 +340,8 @@ class Gauntlet:
 
     # ------------------------------------------------------------------ driver
     def run(self, spec) -> Report:
+        spec = lock_risk(spec, self.acct)
+        self.z = self.zones.at(tf_of(spec))
         z1 = self.z.z1
         sig = build_signal(spec, z1)
         b1, s1 = run(spec, z1, self.acct, sig=sig)
@@ -319,7 +364,8 @@ class Gauntlet:
         else:
             verdict = "REJECT"
         survival = self._survival()
-        return Report(results, b1, s1, survival, verdict, furthest)
+        reason = REASON_CODES.get(failed[0].symptoms[0], failed[0].symptoms[0]) if failed and failed[0].symptoms else ""
+        return Report(results, b1, s1, survival, verdict, furthest, reason)
 
     def _survival(self) -> dict:
         """Share of WFA windows + stressed MC paths with PF >= 1.15 and DD <= cap."""

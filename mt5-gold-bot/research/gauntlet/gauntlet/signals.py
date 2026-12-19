@@ -175,17 +175,37 @@ def orb(o, h, l, c, p, minute_of_day, day):
     return _orb(h, l, c, minute_of_day, day, int(p["start_min"]), int(p["length"]))
 
 
+@njit(cache=True)
+def _drift(minute_of_day, entry_min, side):
+    sig = np.zeros(len(minute_of_day), dtype=np.int8)
+    for i in range(len(minute_of_day)):
+        if minute_of_day[i] == entry_min:
+            sig[i] = side
+    return sig
+
+
+def session_drift(o, h, l, c, p, minute_of_day, day):
+    """Calendar effect, not a price pattern: signal on the bar that opens at `entry_min`
+    UTC (fill at the next bar), hold for the spec's time stop. Literature: gold's
+    overnight return positive, day-session return negative (Blose & Gondhalekar 2014,
+    Applied Economics Letters; Blose, Gondhalekar & Kort 2018, J. Economics and Finance),
+    weaker in recent years."""
+    return _drift(minute_of_day, int(p["entry_min"]), int(p["side"]))
+
+
 FAMILIES = {
     "swing_reversal": swing_reversal,
     "breakout": breakout,
     "trend_pullback": trend_pullback,
     "mean_revert": mean_revert,
     "orb": orb,
+    "session_drift": session_drift,
 }
 
 
-def apply_filters(sig, c, atr, hour, weekday, f):
-    """Zero out signals that fail the filters. All inputs known at bar close."""
+def apply_filters(sig, c, atr, hour, weekday, f, tf: int = 1):
+    """Zero out signals that fail the filters. All inputs known at bar close.
+    The ATR regime is measured against the mean ATR of the last day (1440 / tf bars)."""
     out = sig.copy()
     h0, h1 = f.get("session", [0, 24])
     in_sess = (hour >= h0) & (hour < h1) if h0 < h1 else (hour >= h0) | (hour < h1)
@@ -199,7 +219,7 @@ def apply_filters(sig, c, atr, hour, weekday, f):
         out[(out < 0) & (c > t)] = 0
     lo, hi = f.get("atr_regime", [0.0, 99.0])
     if lo > 0 or hi < 99:
-        base = roll_mean(atr, 1440)
+        base = roll_mean(atr, max(2, 1440 // tf))
         ratio = atr / np.maximum(base, 1e-12)
         out[(ratio < lo) | (ratio > hi)] = 0
     return out

@@ -34,6 +34,7 @@ class Market:
     spr: np.ndarray  # spread in price units (ask - bid)
     contract: float
     meta: dict = field(default_factory=dict)
+    tf: int = 1  # bar length in minutes
 
     def __len__(self):
         return len(self.c)
@@ -51,7 +52,7 @@ class Market:
 
     def slice(self, mask: np.ndarray, name: str | None = None) -> "Market":
         return Market(name or self.name, self.t[mask], self.o[mask], self.h[mask], self.l[mask],
-                      self.c[mask], self.spr[mask], self.contract)
+                      self.c[mask], self.spr[mask], self.contract, tf=self.tf)
 
     def between(self, start: str, end: str, name: str | None = None) -> "Market":
         a = dt.datetime.fromisoformat(start).replace(tzinfo=dt.timezone.utc).timestamp()
@@ -61,6 +62,25 @@ class Market:
     def with_prices(self, o, h, l, c, spr=None, name=None) -> "Market":
         return replace(self, name=name or self.name, o=o, h=h, l=l, c=c,
                        spr=self.spr if spr is None else spr, meta={})
+
+
+def resample(m: Market, tf: int) -> Market:
+    """M1 -> M`tf` bars aligned to UTC multiples of tf minutes.
+
+    open = first, high = max, low = min, close = last, spread = spread of the last
+    minute (the one the close comes from). A bar is labelled by its open time and only
+    uses minutes inside it, so no future data leaks into a bar.
+    """
+    if tf == m.tf:
+        return m
+    if tf % m.tf:
+        raise ValueError(f"cannot resample M{m.tf} to M{tf}")
+    key = (m.t.astype(np.int64) // (60 * tf))
+    start = np.flatnonzero(np.concatenate([[True], key[1:] != key[:-1]]))
+    end = np.concatenate([start[1:], [len(key)]]) - 1
+    return Market(m.name, (key[start] * 60 * tf).astype(float), m.o[start],
+                  np.maximum.reduceat(m.h, start), np.minimum.reduceat(m.l, start), m.c[end],
+                  m.spr[end], m.contract, tf=tf)
 
 
 def _read_month(csv: Path) -> np.ndarray:
@@ -126,17 +146,22 @@ def masks(m: Market, risk: dict) -> tuple[np.ndarray, np.ndarray]:
     """
     d = m.derived()
     mi = d["minute"]
+    tf = m.tf
+
+    def touches(a, b):  # the bar [mi, mi + tf) overlaps the window [a, b)
+        return (mi < b) & (mi + tf > a)
+
     block = np.zeros(len(m), dtype=np.int8)
     flat = np.zeros(len(m), dtype=np.int8)
     if risk.get("rollover_guard", True):
-        block[(mi >= 20 * 60 + 45) & (mi < 23 * 60 + 15)] = 1
-        flat[(mi >= 20 * 60 + 50) & (mi < 21 * 60 + 30)] = 1
+        block[touches(20 * 60 + 45, 23 * 60 + 15)] = 1
+        flat[touches(20 * 60 + 50, 21 * 60 + 30)] = 1
     if risk.get("news_guard", True):
-        nfp = first_fridays(d["day"], d["weekday"]) & (mi >= 12 * 60) & (mi < 14 * 60 + 30)
+        nfp = first_fridays(d["day"], d["weekday"]) & touches(12 * 60, 14 * 60 + 30)
         block[nfp] = 1
         k = float(risk.get("spike_atr", 4.0))
         spike = np.where((m.h - m.l) > k * np.concatenate([[np.inf], d["atr"][:-1]]))[0]
-        for j in range(16):
+        for j in range(max(2, int(np.ceil(16 / tf)))):
             idx = spike + j
             block[idx[idx < len(m)]] = 1
     block[m.spr > risk.get("max_spread", 1e9)] = 1

@@ -16,7 +16,7 @@ from functools import cached_property
 
 import numpy as np
 
-from .market import Market, load
+from .market import Market, load, resample
 
 STRESS_FIXED = {
     "crash_2013": ("2013-04-01", "2013-07-01"),
@@ -45,8 +45,9 @@ def regime_months(m: Market, k: int = 3) -> dict[str, tuple[str, str]]:
     """Choppiest (lowest directional efficiency) and most volatile (highest ATR/price) months."""
     import datetime as dt
     d = m.derived()
-    months = np.array([dt.datetime.fromtimestamp(x, dt.timezone.utc).strftime("%Y-%m") for x in m.t[::60]])
-    idx = np.arange(0, len(m), 60)
+    step = max(1, 60 // m.tf)  # sample roughly hourly whatever the bar length
+    months = np.array([dt.datetime.fromtimestamp(x, dt.timezone.utc).strftime("%Y-%m") for x in m.t[::step]])
+    idx = np.arange(0, len(m), step)
     out_eff, out_vol = {}, {}
     for mo in np.unique(months):
         sel = idx[months == mo]
@@ -104,20 +105,73 @@ def synthetic(base: Market, seed: int, vol: float = 1.0, noise: float = 0.0, gap
         rows.append(q)
         price = q[-1, 3]
     a = np.vstack(rows)
-    t = base.t[0] + 60.0 * np.arange(len(a))
+    t = base.t[0] + 60.0 * base.tf * np.arange(len(a))
     # keep the base's calendar so sessions/rollover masks stay meaningful
     t = base.t[: len(a)] if len(base.t) >= len(a) else t
-    return Market(name, t, a[:, 0], a[:, 1], a[:, 2], a[:, 3], a[:, 4], base.contract)
+    return Market(name, t, a[:, 0], a[:, 1], a[:, 2], a[:, 3], a[:, 4], base.contract, tf=base.tf)
 
 
 @dataclass
 class Zones:
     gold: Market
     unseen: dict = field(default_factory=dict)
+    parent: "Zones | None" = None  # the M1 zones a resampled view was built from
+    _views: dict = field(default_factory=dict)
+    level: bool = True  # rescale gold zones to today's price level (see _today)
+
+    @cached_property
+    def ref_price(self) -> float:
+        """Median gold close of the last 20 trading days in the data: today's price level.
+        One number about price level only (no strategy P&L), like recent_volatility()."""
+        if self.parent is not None:
+            return self.parent.ref_price
+        d = self.gold.derived()
+        last = np.unique(d["day"])[-20:]
+        return float(np.median(self.gold.c[np.isin(d["day"], last)]))
+
+    def _today(self, m: Market) -> Market:
+        """Express a historical zone in today's dollars.
+
+        The account trades a fixed 0.01 lot today. Gold was ~1,300 in 2016-2019 and is
+        ~3x higher now, so every dollar move (and the dollar stop) in old data is ~3x too
+        small. One constant factor per zone (ref / median close) fixes the scale while
+        keeping % moves, bar shapes and timing identical (no gaps, no direction leak).
+        The spread stays in real dollars: it did not triple with the price."""
+        if not self.level or not len(m):
+            return m
+        f = self.ref_price / float(np.median(m.c))
+        out = m.with_prices(m.o * f, m.h * f, m.l * f, m.c * f, m.spr, name=m.name)
+        out.meta["price_scale"] = f
+        return out
+
+    def at(self, tf: int) -> "Zones":
+        """The same zones on M`tf` bars (cached). Stress windows are taken from M1 so
+        every timeframe is tested on exactly the same calendar."""
+        if tf == self.gold.tf:
+            return self
+        if tf not in self._views:
+            self._views[tf] = Zones(resample(self.gold, tf),
+                                    {k: resample(v, tf) for k, v in self.unseen.items()}, parent=self,
+                                    level=self.level)
+        return self._views[tf]
+
+    @cached_property
+    def stress_windows(self) -> dict:
+        if self.parent is not None:
+            return self.parent.stress_windows
+        wins = dict(STRESS_FIXED)
+        span = self.gold.between(*Z2_SPAN)
+        if len(span):
+            wins.update(regime_months(span))
+        return wins
+
+    @property
+    def _min_bars(self) -> int:
+        return max(100, 2000 // self.gold.tf)
 
     @classmethod
-    def build(cls, with_unseen: bool = True) -> "Zones":
-        z = cls(load("XAUUSD"))
+    def build(cls, with_unseen: bool = True, level: bool = True) -> "Zones":
+        z = cls(load("XAUUSD"), level=level)
         if with_unseen:
             for s in UNSEEN:
                 try:
@@ -128,22 +182,18 @@ class Zones:
 
     @cached_property
     def z1(self) -> Market:
-        return _exclude(self.gold.between(*Z1_SPAN, name="Z1"), STRESS_FIXED.values())
+        return self._today(_exclude(self.gold.between(*Z1_SPAN, name="Z1"), STRESS_FIXED.values()))
 
     @cached_property
     def z2(self) -> Market:
-        return _exclude(self.gold.between(*Z2_SPAN, name="Z2"), STRESS_FIXED.values())
+        return self._today(_exclude(self.gold.between(*Z2_SPAN, name="Z2"), STRESS_FIXED.values()))
 
     @cached_property
     def z3(self) -> dict[str, Market]:
-        span = self.gold.between(*Z2_SPAN)
-        wins = dict(STRESS_FIXED)
-        if len(span):
-            wins.update(regime_months(span))
         out = {}
-        for k, (a, b) in wins.items():
-            m = self.gold.between(a, b, name=k)
-            if len(m) > 2000:
+        for k, (a, b) in self.stress_windows.items():
+            m = self._today(self.gold.between(a, b, name=k))
+            if len(m) > self._min_bars:
                 out[k] = m
         return out
 
@@ -153,10 +203,10 @@ class Zones:
         ref = float(np.median(self.z1.derived()["atr"])) * self.gold.contract
         out = {}
         for s, m in self.unseen.items():
-            if len(m) < 2000:
+            if len(m) < self._min_bars:
                 continue
             a = float(np.median(m.derived()["atr"]))
-            mm = Market(s, m.t, m.o, m.h, m.l, m.c, m.spr, ref / a)
+            mm = Market(s, m.t, m.o, m.h, m.l, m.c, m.spr, ref / a, tf=m.tf)
             out[s] = mm
         return out
 
@@ -181,7 +231,7 @@ class Zones:
         raise PermissionError("Z6 is sealed. Use gauntlet.ledger.Ledger.exam(spec, zones).")
 
     def _holdout_unsealed(self) -> Market:
-        return self.gold.between(*Z6_SPAN, name="Z6")
+        return self._today(self.gold.between(*Z6_SPAN, name="Z6"))
 
     def holdout_fingerprint(self) -> str:
         m = self._holdout_unsealed()

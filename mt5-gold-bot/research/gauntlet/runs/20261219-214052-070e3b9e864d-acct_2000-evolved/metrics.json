@@ -1,0 +1,240 @@
+{
+ "verdict": "REJECT",
+ "furthest_gate": "G1",
+ "z1": {
+  "n": 1582,
+  "net": -775.4223453186385,
+  "pf": 0.7993936247521554,
+  "win": 0.770543615676359,
+  "exp": -0.4901531892026792,
+  "sharpe": -0.06346217890079253,
+  "max_dd_usd": 940.8293676547053,
+  "max_dd_pct": 0.45221232956674035,
+  "avg_orders": 2.398230088495575,
+  "cost": 1387.482000000005,
+  "cost_share": 0.3454343304271529,
+  "avg_win": 2.534840024690345,
+  "avg_loss": 10.648463733928839,
+  "payoff": 0.23804748628796754,
+  "breakeven_win": 0.8077234605905914,
+  "worst_basket": -40.99924481205471
+ },
+ "survival": {
+  "formula": "(WFA windows + stressed MC paths with PF>=1.15 and DD<=cap) / total",
+  "wfa_windows": 0,
+  "wfa_ok": 0,
+  "mc_paths": 0,
+  "mc_ok": 0,
+  "score": null,
+  "note": "MC not reached (failed earlier): score covers WFA windows only"
+ },
+ "gates": [
+  {
+   "gate": "G0",
+   "passed": true,
+   "metrics": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "baskets": 1582,
+    "fixed_lot": true,
+    "risk_lock": {
+     "sl_pct": 0.02,
+     "daily_dd_pct": 0.04
+    },
+    "sl_distance_usd_move": 10.0,
+    "recent_m1_atr": 1.984,
+    "median_spread": 0.27,
+    "feasible_account": true,
+    "full_basket_lots": 0.04,
+    "basket_sl_usd": 40.0
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G1",
+   "passed": false,
+   "metrics": {
+    "n": 1582,
+    "pf": 0.7993936247521554,
+    "net": -775.4223453186385,
+    "win": 0.770543615676359,
+    "exp": -0.4901531892026792,
+    "max_dd_pct": 0.45221232956674035,
+    "avg_orders": 2.398230088495575,
+    "cost": 1387.482000000005,
+    "cost_share": 0.3454343304271529,
+    "payoff": 0.23804748628796754,
+    "breakeven_win": 0.8077234605905914,
+    "annual_return": -0.09713005511033822,
+    "years": 3.9916704692372043
+   },
+   "symptoms": [
+    "no_edge_z1"
+   ]
+  }
+ ],
+ "blowup": {
+  "designed_worst_basket_usd": -40.0,
+  "designed_worst_basket_pct": -0.02,
+  "gap_risk": "a gap through the basket stop fills at the open, so loss can exceed the designed SL",
+  "observed_worst_basket_z1": {
+   "pnl": -39.75153305474214,
+   "mae": -78.7779526803788,
+   "orders": 4,
+   "exit": "sl"
+  },
+  "daily_lock_pct": 0.04,
+  "consecutive_full_stops_to_dd_cap": 10
+ },
+ "kill_switches": [
+  "basket stop: close all orders at -2.0% of equity",
+  "daily lock: stop for the day at -4.0% (realised + floating)",
+  "max orders per basket: 4 at a fixed 0.01 lot (no martingale)",
+  "spread freeze: no entries or adds above 0.6 spread",
+  "rollover: no entries 20:45-23:15 UTC, flatten 20:50 UTC",
+  "news: NFP blackout 12:00-14:30 UTC first Friday + volatility-spike block",
+  "account kill: stop the EA if drawdown reaches 20%"
+ ],
+ "ledger_trials": 605,
+ "reason": "no_edge",
+ "illusion_z1": {
+  "winning_hours": 0.7635887360838245,
+  "hours_with_trades": 1527,
+  "winning_days": 0.6191275167785235,
+  "days_with_trades": 596,
+  "winning_weeks": 0.5048076923076923,
+  "weeks_with_trades": 208,
+  "win_rate": 0.770543615676359,
+  "breakeven_win_rate": 0.8077234605905914,
+  "longest_win_streak": 21,
+  "streak_profit_usd": 42.27006729062214,
+  "full_period_net_usd": -775.4223453186385,
+  "full_period_return": -0.38771117265931926,
+  "worst_basket_usd": -40.99924481205471,
+  "verdict": "looks like a winner in clips, loses overall"
+ },
+ "veto_scorecard": {
+  "base_net": {
+   "first_half": -209.80964432772157,
+   "second_half": -616.2637258115606
+  },
+  "components": {
+   "session": {
+    "first_half": {
+     "saved_usd": 424.300575534005,
+     "blocked_baskets": 535,
+     "blocked_pnl_usd": -361.3950644806846
+    },
+    "second_half": {
+     "saved_usd": 581.7201410365196,
+     "blocked_baskets": 596,
+     "blocked_pnl_usd": -600.4869325589525
+    },
+    "kind": "filter",
+    "verdict": "earns_its_keep"
+   },
+   "weekdays": {
+    "first_half": {
+     "saved_usd": 538.5952233635419,
+     "blocked_baskets": 633,
+     "blocked_pnl_usd": -557.5383204931302
+    },
+    "second_half": {
+     "saved_usd": 884.4473303237846,
+     "blocked_baskets": 581,
+     "blocked_pnl_usd": -976.9472723842086
+    },
+    "kind": "filter",
+    "verdict": "earns_its_keep"
+   },
+   "news_guard": {
+    "first_half": {
+     "saved_usd": 763.2181128680561,
+     "blocked_baskets": 410,
+     "blocked_pnl_usd": -456.1219554940119
+    },
+    "second_half": {
+     "saved_usd": 326.8040307089193,
+     "blocked_baskets": 382,
+     "blocked_pnl_usd": -284.92189438415085
+    },
+    "kind": "guard",
+    "verdict": "earns_its_keep"
+   },
+   "rollover_guard": {
+    "first_half": {
+     "saved_usd": 72.5056162537594,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "second_half": {
+     "saved_usd": -30.129745089488324,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "kind": "guard",
+    "verdict": "inconsistent_curve_fit_risk"
+   },
+   "spread_freeze": {
+    "first_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "second_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "kind": "guard",
+    "verdict": "no_effect"
+   },
+   "daily_lock": {
+    "first_half": {
+     "saved_usd": 0.0,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "second_half": {
+     "saved_usd": -4.493808907126095,
+     "blocked_baskets": 0,
+     "blocked_pnl_usd": 0.0
+    },
+    "kind": "guard",
+    "verdict": "inconsistent_curve_fit_risk"
+   }
+  },
+  "rule": "a filter stays only if removing it loses money in BOTH halves of Z1. Guards (news, rollover, spread, daily lock) are safety and stay whatever they cost."
+ },
+ "funnel": {
+  "trials": 300,
+  "furthest_gate": {
+   "G0": 74,
+   "G1": 226
+  },
+  "reason": {
+   "infeasible": 74,
+   "cost_dominated": 75,
+   "no_edge": 146,
+   "low_return": 5
+  },
+  "family_tf": {
+   "swing_reversal@M60": 1,
+   "breakout@M1": 22,
+   "trend_pullback@M1": 13,
+   "mean_revert@M1": 49,
+   "orb@M15": 33,
+   "swing_reversal@M15": 58,
+   "breakout@M15": 37,
+   "trend_pullback@M60": 1,
+   "mean_revert@M15": 10,
+   "orb@M1": 26,
+   "breakout@M60": 1,
+   "trend_pullback@M15": 46,
+   "mean_revert@M60": 1,
+   "orb@M60": 1,
+   "swing_reversal@M1": 1
+  }
+ },
+ "unseen": "Optimiser and doctor saw Z1 only (2016-2019 minus stress windows). Never seen by them: Z2 2020-2023, Z3 stress windows, Z4 other markets, Z5 synthetic, and Z6 2024-2026 (sealed)."
+}

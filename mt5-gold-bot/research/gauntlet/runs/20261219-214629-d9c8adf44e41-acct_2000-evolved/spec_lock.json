@@ -1,0 +1,39 @@
+{
+ "hash": "d9c8adf44e41",
+ "spec": {
+  "family": "breakout",
+  "params": {
+   "lookback": 60
+  },
+  "filters": {
+   "session": [
+    1,
+    19
+   ],
+   "trend_len": 0,
+   "atr_regime": [
+    0.92,
+    1.23
+   ],
+   "weekdays": [
+    0,
+    3
+   ]
+  },
+  "basket": {
+   "max_orders": 1,
+   "step_atr": 1.5,
+   "tp_atr": 9.6,
+   "sl_pct": 0.02,
+   "time_stop": 56
+  },
+  "risk": {
+   "daily_dd_pct": 0.04,
+   "max_spread": 0.6,
+   "rollover_guard": true,
+   "news_guard": true,
+   "spike_atr": 4.0
+  },
+  "tf": 15
+ }
+}
