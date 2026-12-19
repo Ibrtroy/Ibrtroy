@@ -1,0 +1,23 @@
+{
+ "amendment": "A1",
+ "created_utc": "2026-12-19T23:38:47+00:00",
+ "status": "written before any 2010-2015 gold data was downloaded in this project",
+ "why": "The trend+PD branch of Strategy A trades about 26 times a year on gold (R1-A 86, R2-B 104, R3-B 106 Z1 trades). Four years cannot reach G0's 150-trade power requirement whatever the edge. The fix is more history, not a lower bar.",
+ "change": {
+  "Z0": "XAUUSD 2010-01-01..2016-01-01, minus stress windows, each calendar year scaled to today's price level separately (zones._today logic per year: gold moved 1050-1900 inside the span)",
+  "Z1X": "Z0 + Z1 (2016-2019 as before). Used by G0-G6 and G12 for SMC-family specs. Thresholds unchanged (150 setups, PF 1.15, ...). G6 becomes >= 60% of the 10 calendar years net positive.",
+  "new_stress_windows_to_Z3": {
+   "gold_top_2011": [
+    "2011-08-01",
+    "2011-10-01"
+   ],
+   "snb_2015": [
+    "2015-01-14",
+    "2015-01-22"
+   ]
+  },
+  "unchanged": "Z2, Z4, Z5, Z6 (sealed), every threshold, the ledger trial count"
+ },
+ "pre_registered_check": "For every candidate already designed on 2016-2019 (R1-A, R2-B, R3-B), Z0 alone is a first look at unseen years: report PF and avg R on Z0 separately. Expectation if the edge is real: PF >= 1.05 on Z0.",
+ "first_run": "R3-B (best trend+PD candidate by Z1 PF) through the full gauntlet on Z1X; then R1-A and R2-B as reported checks."
+}

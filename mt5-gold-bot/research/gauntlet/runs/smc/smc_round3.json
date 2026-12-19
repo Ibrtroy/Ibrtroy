@@ -1,0 +1,282 @@
+[
+ {
+  "trial": 937,
+  "furthest": "G1",
+  "verdict": "REJECT",
+  "reason": "no_edge_z1",
+  "n": 255,
+  "pf": 1.045,
+  "net": 62.63,
+  "avg_r": 0.013,
+  "win": 0.259,
+  "dd": 0.285,
+  "cost_share": 0.071,
+  "veto": {
+   "placed": 403,
+   "no_mss": 412,
+   "no_fvg": 278,
+   "trend": 0,
+   "pd": 516,
+   "sl_nonpos": 0,
+   "sl_max": 144,
+   "rcost": 7,
+   "tp": 2,
+   "busy": 10,
+   "caps": 1,
+   "late": 142
+  },
+  "exits": {
+   "tp": 54,
+   "sl": 189,
+   "be": 0,
+   "friday": 4,
+   "end": 1,
+   "tp+be": 7
+  },
+  "gates": [
+   [
+    "G0",
+    true,
+    ""
+   ],
+   [
+    "G1",
+    false,
+    "no_edge,low_return"
+   ]
+  ],
+  "name": "R3-A PD-only OTE",
+  "hypothesis": "R2-C (294 trades, PF 1.13) shows PD carries the edge but the midpoint admits weak trades. ICT's optimal trade entry starts at 0.62 of the range (value from the method, not tuned here): sells only in the top 38% of the H4 range, buys in the bottom 38%. Expect fewer, stronger trades (target >= 150, PF >= 1.15).",
+  "profile": {
+   "n": 255,
+   "avg_r": 0.012569074469769572,
+   "median_r": -1.0072089542294012,
+   "win_r": 0.25882352941176473,
+   "sum_r": 3.205113989791241,
+   "london": {
+    "n": 143,
+    "sum_r": -22.046057020967076
+   },
+   "ny": {
+    "n": 112,
+    "sum_r": 25.25117101075833
+   },
+   "long": {
+    "n": 126,
+    "sum_r": -11.263388122845594
+   },
+   "short": {
+    "n": 129,
+    "sum_r": 14.468502112636854
+   },
+   "exits": {
+    "tp": 54,
+    "sl": 189,
+    "be": 0,
+    "friday": 4,
+    "end": 1,
+    "tp+be": 7
+   },
+   "veto": {
+    "placed": 403,
+    "no_mss": 412,
+    "no_fvg": 278,
+    "trend": 0,
+    "pd": 516,
+    "sl_nonpos": 0,
+    "sl_max": 144,
+    "rcost": 7,
+    "tp": 2,
+    "busy": 10,
+    "caps": 1,
+    "late": 142
+   },
+   "r_hist": [
+    0,
+    184,
+    4,
+    1,
+    1,
+    8,
+    36,
+    21
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 35,
+    "filled_setups": 255,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.951,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 403,
+     "no_mss": 412,
+     "no_fvg": 278,
+     "trend": 0,
+     "pd": 516,
+     "sl_nonpos": 0,
+     "sl_max": 144,
+     "rcost": 7,
+     "tp": 2,
+     "busy": 10,
+     "caps": 1,
+     "late": 142
+    }
+   },
+   "G1": {
+    "n": 255,
+    "pf": 1.0453693187817537,
+    "net": 62.633313237402035,
+    "win": 0.25882352941176473,
+    "exp": 0.24562083622510603,
+    "max_dd_pct": 0.284717873643025,
+    "cost": 103.61700000000182,
+    "cost_share": 0.0706071790389341,
+    "payoff": 2.993557594693204,
+    "breakeven_win": 0.2504032998870078,
+    "avg_r": 0.012569074469769572,
+    "sum_r": 3.205113989791241,
+    "win_r": 0.25882352941176473,
+    "annual_return": 0.03138200596472136,
+    "years": 3.9916704692372043,
+    "exits": {
+     "tp": 54,
+     "sl": 189,
+     "be": 0,
+     "friday": 4,
+     "end": 1,
+     "tp+be": 7
+    }
+   }
+  }
+ },
+ {
+  "trial": 938,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 106,
+  "pf": 1.476,
+  "net": 242.03,
+  "avg_r": 0.292,
+  "win": 0.33,
+  "dd": 0.132,
+  "cost_share": 0.055,
+  "veto": {
+   "placed": 159,
+   "no_mss": 460,
+   "no_fvg": 282,
+   "trend": 657,
+   "pd": 308,
+   "sl_nonpos": 0,
+   "sl_max": 59,
+   "rcost": 3,
+   "tp": 2,
+   "busy": 1,
+   "caps": 0,
+   "late": 65
+  },
+  "exits": {
+   "tp": 29,
+   "sl": 71,
+   "be": 0,
+   "friday": 4,
+   "end": 0,
+   "tp+be": 2
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "name": "R3-B trend+PD more liquidity",
+  "hypothesis": "R2-B (trend + PD, 104 trades, PF 1.39) is short of 150. H1 swings of the last 10 days instead of 5 add resting liquidity to raid (older swing highs/lows hold more stops).",
+  "profile": {
+   "n": 106,
+   "avg_r": 0.2920635549088697,
+   "median_r": -1.006142306853906,
+   "win_r": 0.330188679245283,
+   "sum_r": 30.95873682034019,
+   "london": {
+    "n": 60,
+    "sum_r": 21.929107380467787
+   },
+   "ny": {
+    "n": 46,
+    "sum_r": 9.029629439872398
+   },
+   "long": {
+    "n": 53,
+    "sum_r": 7.032270857360114
+   },
+   "short": {
+    "n": 53,
+    "sum_r": 23.926465962980078
+   },
+   "exits": {
+    "tp": 29,
+    "sl": 71,
+    "be": 0,
+    "friday": 4,
+    "end": 0,
+    "tp+be": 2
+   },
+   "veto": {
+    "placed": 159,
+    "no_mss": 460,
+    "no_fvg": 282,
+    "trend": 657,
+    "pd": 308,
+    "sl_nonpos": 0,
+    "sl_max": 59,
+    "rcost": 3,
+    "tp": 2,
+    "busy": 1,
+    "caps": 0,
+    "late": 65
+   },
+   "r_hist": [
+    0,
+    68,
+    3,
+    0,
+    1,
+    3,
+    18,
+    13
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 13,
+    "filled_setups": 106,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.951,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 159,
+     "no_mss": 460,
+     "no_fvg": 282,
+     "trend": 657,
+     "pd": 308,
+     "sl_nonpos": 0,
+     "sl_max": 59,
+     "rcost": 3,
+     "tp": 2,
+     "busy": 1,
+     "caps": 0,
+     "late": 65
+    }
+   }
+  }
+ }
+]
