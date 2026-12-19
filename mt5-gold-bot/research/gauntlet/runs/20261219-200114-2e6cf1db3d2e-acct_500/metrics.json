@@ -1,0 +1,67 @@
+{
+ "verdict": "REJECT",
+ "furthest_gate": "G0",
+ "z1": {
+  "n": 571,
+  "net": -500.14714480241355,
+  "pf": 0.27272846423454844,
+  "win": 0.5288966725043783,
+  "exp": -0.875914439233649,
+  "sharpe": -0.3527136765336348,
+  "max_dd_usd": 502.84635993182405,
+  "max_dd_pct": 1.0002927094333653,
+  "avg_orders": 1.8493870402802102
+ },
+ "survival": {
+  "formula": "(WFA windows + stressed MC paths with PF>=1.15 and DD<=cap) / total",
+  "wfa_windows": 0,
+  "wfa_ok": 0,
+  "mc_paths": 0,
+  "mc_ok": 0,
+  "score": null,
+  "note": "MC not reached (failed earlier): score covers WFA windows only"
+ },
+ "gates": [
+  {
+   "gate": "G0",
+   "passed": false,
+   "metrics": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "baskets": 571,
+    "sl_distance_usd_move": 2.5,
+    "recent_m1_atr": 1.984,
+    "median_spread": 0.27,
+    "feasible_account": false,
+    "full_basket_lots": 0.04,
+    "basket_sl_usd": 10.0
+   },
+   "symptoms": [
+    "account_infeasible"
+   ]
+  }
+ ],
+ "blowup": {
+  "designed_worst_basket_usd": -10.0,
+  "designed_worst_basket_pct": -0.02,
+  "gap_risk": "a gap through the basket stop fills at the open, so loss can exceed the designed SL",
+  "observed_worst_basket_z1": {
+   "pnl": -8.751290532941312,
+   "mae": -12.22891171651645,
+   "orders": 4,
+   "exit": "sl"
+  },
+  "daily_lock_pct": 0.04,
+  "consecutive_full_stops_to_dd_cap": 10
+ },
+ "kill_switches": [
+  "basket stop: close all orders at -2.0% of equity",
+  "daily lock: stop for the day at -4.0% (realised + floating)",
+  "max orders per basket: 4 at a fixed 0.01 lot (no martingale)",
+  "spread freeze: no entries or adds above 0.6 spread",
+  "rollover: no entries 20:45-23:15 UTC, flatten 20:50 UTC",
+  "news: NFP blackout 12:00-14:30 UTC first Friday + volatility-spike block",
+  "account kill: stop the EA if drawdown reaches 20%"
+ ],
+ "ledger_trials": 3
+}

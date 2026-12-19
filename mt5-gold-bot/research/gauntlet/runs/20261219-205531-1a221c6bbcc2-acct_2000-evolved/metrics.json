@@ -1,0 +1,137 @@
+{
+ "verdict": "REJECT",
+ "furthest_gate": "G5",
+ "z1": {
+  "n": 224,
+  "net": 59.849061779066915,
+  "pf": 6.941979352670462,
+  "win": 0.9910714285714286,
+  "exp": 0.26718331151369157,
+  "sharpe": 0.40547212735983346,
+  "max_dd_usd": 17.310833484356635,
+  "max_dd_pct": 0.008535358038361992,
+  "avg_orders": 1.7098214285714286
+ },
+ "survival": {
+  "formula": "(WFA windows + stressed MC paths with PF>=1.15 and DD<=cap) / total",
+  "wfa_windows": 0,
+  "wfa_ok": 0,
+  "mc_paths": 0,
+  "mc_ok": 0,
+  "score": null,
+  "note": "MC not reached (failed earlier): score covers WFA windows only"
+ },
+ "gates": [
+  {
+   "gate": "G0",
+   "passed": true,
+   "metrics": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "baskets": 224,
+    "sl_distance_usd_move": 13.333,
+    "recent_m1_atr": 1.984,
+    "median_spread": 0.27,
+    "feasible_account": true,
+    "full_basket_lots": 0.03,
+    "basket_sl_usd": 40.0
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G1",
+   "passed": true,
+   "metrics": {
+    "n": 224,
+    "pf": 6.941979352670462,
+    "net": 59.849061779066915,
+    "win": 0.9910714285714286,
+    "exp": 0.26718331151369157,
+    "max_dd_pct": 0.008535358038361992,
+    "avg_orders": 1.7098214285714286
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G2",
+   "passed": true,
+   "metrics": {
+    "strategy_net": 59.849061779066915,
+    "random_p95": -60.17998143136217,
+    "random_median": -164.78045417073088,
+    "percentile_vs_random": 1.0,
+    "runs": 200
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G3",
+   "passed": true,
+   "metrics": {
+    "pf_spread_x1.5": 1.7316459657062417,
+    "pf_spread_x2.5_slip_x3": 0.046732396038289895,
+    "net_x1.5": 30.650848591481918,
+    "net_x2.5": -111.63534163195618
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G4",
+   "passed": true,
+   "metrics": {
+    "net_delay1": 48.41789859650453,
+    "pf_delay1": 3.3119011867735475
+   },
+   "symptoms": []
+  },
+  {
+   "gate": "G5",
+   "passed": false,
+   "metrics": {
+    "neighbours": 15,
+    "positive_share": 0.9333333333333333,
+    "min_pf": 0.5747649711291543,
+    "worst": [
+     [
+      "rsi_lo+20%",
+      0.575
+     ],
+     [
+      "rsi_len-20%",
+      1.158
+     ],
+     [
+      "wick-20%",
+      2.454
+     ]
+    ]
+   },
+   "symptoms": [
+    "parameter_cliff"
+   ]
+  }
+ ],
+ "blowup": {
+  "designed_worst_basket_usd": -40.0,
+  "designed_worst_basket_pct": -0.02,
+  "gap_risk": "a gap through the basket stop fills at the open, so loss can exceed the designed SL",
+  "observed_worst_basket_z1": {
+   "pnl": -8.790833484356881,
+   "mae": -17.310833484356635,
+   "orders": 3,
+   "exit": "time"
+  },
+  "daily_lock_pct": 0.04,
+  "consecutive_full_stops_to_dd_cap": 10
+ },
+ "kill_switches": [
+  "basket stop: close all orders at -2.0% of equity",
+  "daily lock: stop for the day at -4.0% (realised + floating)",
+  "max orders per basket: 3 at a fixed 0.01 lot (no martingale)",
+  "spread freeze: no entries or adds above 0.6 spread",
+  "rollover: no entries 20:45-23:15 UTC, flatten 20:50 UTC",
+  "news: NFP blackout 12:00-14:30 UTC first Friday + volatility-spike block",
+  "account kill: stop the EA if drawdown reaches 20%"
+ ],
+ "ledger_trials": 304
+}

@@ -1,0 +1,7 @@
+{
+  "_note": "Gold: 0.01 lot = 1 oz, so a 1$ move = 1$ P&L per 0.01 lot. slip is per fill in price units [estimate]. dd_cap = account kill switch.",
+  "accounts": [
+    {"name": "acct_500", "equity": 500, "lot": 0.01, "slip": 0.05, "comm_per_lot": 0.0, "dd_cap": 0.20},
+    {"name": "acct_2000", "equity": 2000, "lot": 0.01, "slip": 0.05, "comm_per_lot": 0.0, "dd_cap": 0.20}
+  ]
+}

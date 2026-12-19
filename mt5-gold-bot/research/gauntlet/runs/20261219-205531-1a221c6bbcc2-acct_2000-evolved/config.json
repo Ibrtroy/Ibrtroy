@@ -1,0 +1,135 @@
+{
+ "account": {
+  "name": "acct_2000",
+  "equity": 2000,
+  "lot": 0.01,
+  "slip": 0.05,
+  "comm_per_lot": 0.0,
+  "dd_cap": 0.2
+ },
+ "thresholds": {
+  "min_baskets": 200,
+  "sl_vs_atr": 3.0,
+  "sl_vs_spread": 10.0,
+  "g1_pf": 1.15,
+  "g2_pct": 95,
+  "g2_runs": 200,
+  "g3_pf": 1.05,
+  "g5_share": 0.7,
+  "g5_min_pf": 0.9,
+  "g6_share": 0.6,
+  "g7_pf": 1.05,
+  "g7_decay": 0.4,
+  "g8_paths": 2000,
+  "dd_cap": 0.2,
+  "g9_share": 0.5,
+  "g9_dd": 0.25,
+  "g10_markets": 2,
+  "g11_dd": 0.3,
+  "g12_dsr": 0.95,
+  "survival_pf": 1.15
+ },
+ "zones": {
+  "Z1": {
+   "bars": 1400568,
+   "from": "2016-01-03",
+   "to": "2019-12-31",
+   "median_spread": 0.27
+  },
+  "Z2": {
+   "bars": 1326434,
+   "from": "2020-01-01",
+   "to": "2023-12-29",
+   "median_spread": 0.35
+  },
+  "Z3": {
+   "crash_2013": {
+    "bars": 89085,
+    "from": "2013-04-01",
+    "to": "2013-06-30",
+    "median_spread": 0.348
+   },
+   "brexit_2016": {
+    "bars": 13797,
+    "from": "2016-06-20",
+    "to": "2016-07-03",
+    "median_spread": 0.342
+   },
+   "covid_2020": {
+    "bars": 52461,
+    "from": "2020-02-20",
+    "to": "2020-04-14",
+    "median_spread": 0.459
+   },
+   "ukraine_2022": {
+    "bars": 38548,
+    "from": "2022-02-21",
+    "to": "2022-03-30",
+    "median_spread": 0.389
+   },
+   "chop_2021-08": {
+    "bars": 30469,
+    "from": "2021-08-01",
+    "to": "2021-08-31",
+    "median_spread": 0.367
+   },
+   "chop_2020-03": {
+    "bars": 30444,
+    "from": "2020-03-01",
+    "to": "2020-03-31",
+    "median_spread": 0.427
+   },
+   "chop_2021-11": {
+    "bars": 29845,
+    "from": "2021-11-01",
+    "to": "2021-11-30",
+    "median_spread": 0.348
+   },
+   "vol_2020-03": {
+    "bars": 30444,
+    "from": "2020-03-01",
+    "to": "2020-03-31",
+    "median_spread": 0.427
+   },
+   "vol_2020-04": {
+    "bars": 28976,
+    "from": "2020-04-01",
+    "to": "2020-04-30",
+    "median_spread": 1.004
+   },
+   "vol_2020-08": {
+    "bars": 29100,
+    "from": "2020-08-02",
+    "to": "2020-08-31",
+    "median_spread": 0.487
+   }
+  },
+  "Z4": {
+   "XAGUSD": {
+    "bars": 699895,
+    "from": "2022-01-02",
+    "to": "2023-12-29",
+    "median_spread": 0.03
+   },
+   "EURUSD": {
+    "bars": 744004,
+    "from": "2022-01-02",
+    "to": "2023-12-29",
+    "median_spread": 4e-05
+   },
+   "USDJPY": {
+    "bars": 744777,
+    "from": "2022-01-02",
+    "to": "2023-12-29",
+    "median_spread": 0.006
+   },
+   "USA500IDXUSD": {
+    "bars": 673918,
+    "from": "2022-01-02",
+    "to": "2023-12-29",
+    "median_spread": 0.52
+   }
+  },
+  "Z6_fingerprint": "990224f6f4c081ad"
+ }
+}

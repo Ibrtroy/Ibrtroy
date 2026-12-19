@@ -1,0 +1,5 @@
+csv/
+node_modules/
+fetch.log
+node.err
+fivesocket_*.json

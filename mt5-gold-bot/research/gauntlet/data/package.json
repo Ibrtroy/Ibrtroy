@@ -1,0 +1,9 @@
+{
+  "name": "gauntlet-data",
+  "private": true,
+  "type": "module",
+  "description": "Downloads Dukascopy M1 bid/ask candles for the gauntlet",
+  "dependencies": {
+    "dukascopy-node": "1.52.0"
+  }
+}
