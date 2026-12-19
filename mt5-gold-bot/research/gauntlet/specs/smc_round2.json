@@ -1,0 +1,138 @@
+{
+ "round": "smc_round2",
+ "created_utc": "2026-12-19T23:35:47+00:00",
+ "authorised_by": "user message 2026-12-19 night (repair loop)",
+ "diagnosis_round1": {
+  "R1-A": {
+   "n": 86,
+   "pf": 1.352,
+   "avg_r": 0.22,
+   "london_sum_r": 9.9,
+   "ny_sum_r": 9.0,
+   "short_sum_r": 18.4,
+   "long_sum_r": 0.5
+  },
+  "R1-B (no PD)": {
+   "n": 160,
+   "pf": 0.872,
+   "avg_r": -0.136
+  },
+  "binding": "G0 count (86 < 150); vetoes after FVG: trend 512, pd 244, late 48, sl_max 42"
+ },
+ "candidates": [
+  {
+   "name": "R2-A PD-only",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 24,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 3,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 3
+    },
+    "use": {
+     "trend": false,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "R1-A: 86 trades, PF 1.35; without premium/discount (R1-B) the extra 74 trades lost ~40R, so PD carries the separation. The H4 close-break trend vetoes 512 of 979 gap setups; if PD alone keeps the edge, the count passes 150 without new structure rules."
+  },
+  {
+   "name": "R2-B patience",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Same structure with more time: raid may close back within 30 min, shift within 3 h, gap up to 6 bars after the shift. More setups of the same kind, filters unchanged."
+  },
+  {
+   "name": "R2-C PD-only + patience",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6
+    },
+    "use": {
+     "trend": false,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Both levers together, in case each alone stays under 150."
+  }
+ ]
+}

@@ -1,0 +1,1290 @@
+[
+ {
+  "trial": 914,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 3,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": false,
+  "days": "weekdays",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 915,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 1,
+  "pf": 0.0,
+  "net": -0.34,
+  "avg_r": -1.0,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 2,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 0,
+   "tp": 1,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 1,
+   "be": 0,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": false,
+  "days": "weekdays",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 1,
+   "avg_r": -1.0,
+   "median_r": -1.0,
+   "win_r": 0.0,
+   "sum_r": -1.0,
+   "london": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 1,
+    "be": 0,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 2,
+    "no_mss": 181,
+    "no_fvg": 53,
+    "trend": 25,
+    "pd": 21,
+    "sl_nonpos": 0,
+    "sl_max": 14,
+    "rcost": 0,
+    "tp": 1,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 1,
+    "gross_bps_per_trade": -28.75834342258545,
+    "median_stop_bps": 28.75834342258545,
+    "avg_r": -1.0,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 0
+   }
+  }
+ },
+ {
+  "trial": 916,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 3,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": true,
+  "days": "weekdays",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 917,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 1,
+  "pf": 0.0,
+  "net": -0.34,
+  "avg_r": -1.0,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 2,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 0,
+   "tp": 1,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 1,
+   "be": 0,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": true,
+  "days": "weekdays",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 1,
+   "avg_r": -1.0,
+   "median_r": -1.0,
+   "win_r": 0.0,
+   "sum_r": -1.0,
+   "london": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 1,
+    "be": 0,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 2,
+    "no_mss": 181,
+    "no_fvg": 53,
+    "trend": 25,
+    "pd": 21,
+    "sl_nonpos": 0,
+    "sl_max": 14,
+    "rcost": 0,
+    "tp": 1,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 1,
+    "gross_bps_per_trade": -28.75834342258545,
+    "median_stop_bps": 28.75834342258545,
+    "avg_r": -1.0,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 0
+   }
+  }
+ },
+ {
+  "trial": 918,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 3,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": false,
+  "days": "weekdays",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 919,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 1,
+  "pf": 0.0,
+  "net": -0.34,
+  "avg_r": -1.0,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 3,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 1,
+   "be": 0,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": false,
+  "days": "weekdays",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 1,
+   "avg_r": -1.0,
+   "median_r": -1.0,
+   "win_r": 0.0,
+   "sum_r": -1.0,
+   "london": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 1,
+    "be": 0,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 3,
+    "no_mss": 181,
+    "no_fvg": 53,
+    "trend": 25,
+    "pd": 21,
+    "sl_nonpos": 0,
+    "sl_max": 14,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 1,
+    "gross_bps_per_trade": -28.75834342258545,
+    "median_stop_bps": 28.75834342258545,
+    "avg_r": -1.0,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 0
+   }
+  }
+ },
+ {
+  "trial": 920,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 3,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": true,
+  "days": "weekdays",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 921,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 1,
+  "pf": 0.0,
+  "net": -0.34,
+  "avg_r": -1.0,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 3,
+   "no_mss": 181,
+   "no_fvg": 53,
+   "trend": 25,
+   "pd": 21,
+   "sl_nonpos": 0,
+   "sl_max": 14,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 1,
+   "be": 0,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": true,
+  "days": "weekdays",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 1,
+   "avg_r": -1.0,
+   "median_r": -1.0,
+   "win_r": 0.0,
+   "sum_r": -1.0,
+   "london": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 0,
+    "sum_r": 0.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 1,
+    "be": 0,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 3,
+    "no_mss": 181,
+    "no_fvg": 53,
+    "trend": 25,
+    "pd": 21,
+    "sl_nonpos": 0,
+    "sl_max": 14,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 1,
+    "gross_bps_per_trade": -28.75834342258545,
+    "median_stop_bps": 28.75834342258545,
+    "avg_r": -1.0,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 0
+   }
+  }
+ },
+ {
+  "trial": 922,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 4,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": false,
+  "days": "all",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 923,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 2,
+  "pf": 0.0,
+  "net": -0.42,
+  "avg_r": -1.0,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 3,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 0,
+   "tp": 1,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 2,
+   "be": 0,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": false,
+  "days": "all",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 2,
+   "avg_r": -1.0,
+   "median_r": -1.0,
+   "win_r": 0.0,
+   "sum_r": -2.0,
+   "london": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 2,
+    "be": 0,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 3,
+    "no_mss": 216,
+    "no_fvg": 65,
+    "trend": 29,
+    "pd": 23,
+    "sl_nonpos": 0,
+    "sl_max": 19,
+    "rcost": 0,
+    "tp": 1,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 2,
+    "gross_bps_per_trade": -24.31305550164444,
+    "median_stop_bps": 24.31305550164444,
+    "avg_r": -1.0,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 1,
+    "gross_bps_per_trade": 48.804929450868876,
+    "median_stop_bps": 18.35893885346605,
+    "avg_r": 2.658374203455382,
+    "pf": Infinity
+   }
+  }
+ },
+ {
+  "trial": 924,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 4,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": true,
+  "days": "all",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 925,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 2,
+  "pf": 0.0,
+  "net": -0.34,
+  "avg_r": -0.5,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 3,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 0,
+   "tp": 1,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 1,
+   "be": 1,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "lit",
+  "be": true,
+  "days": "all",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 2,
+   "avg_r": -0.5,
+   "median_r": -0.5,
+   "win_r": 0.0,
+   "sum_r": -1.0,
+   "london": {
+    "n": 1,
+    "sum_r": 0.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 1,
+    "sum_r": 0.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 1,
+    "be": 1,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 3,
+    "no_mss": 216,
+    "no_fvg": 65,
+    "trend": 29,
+    "pd": 23,
+    "sl_nonpos": 0,
+    "sl_max": 19,
+    "rcost": 0,
+    "tp": 1,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 2,
+    "gross_bps_per_trade": -14.379171711292726,
+    "median_stop_bps": 24.31305550164444,
+    "avg_r": -0.5,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 1,
+    "gross_bps_per_trade": 48.804929450868876,
+    "median_stop_bps": 18.35893885346605,
+    "avg_r": 2.658374203455382,
+    "pf": Infinity
+   }
+  }
+ },
+ {
+  "trial": 926,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 4,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": false,
+  "days": "all",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 927,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 2,
+  "pf": 0.0,
+  "net": -0.42,
+  "avg_r": -1.0,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 4,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 2,
+   "be": 0,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": false,
+  "days": "all",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 2,
+   "avg_r": -1.0,
+   "median_r": -1.0,
+   "win_r": 0.0,
+   "sum_r": -2.0,
+   "london": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 2,
+    "be": 0,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 4,
+    "no_mss": 216,
+    "no_fvg": 65,
+    "trend": 29,
+    "pd": 23,
+    "sl_nonpos": 0,
+    "sl_max": 19,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 2,
+    "gross_bps_per_trade": -24.31305550164444,
+    "median_stop_bps": 24.31305550164444,
+    "avg_r": -1.0,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 1,
+    "gross_bps_per_trade": 48.804929450868876,
+    "median_stop_bps": 18.35893885346605,
+    "avg_r": 2.658374203455382,
+    "pf": Infinity
+   }
+  }
+ },
+ {
+  "trial": 928,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 0,
+  "pf": 0.0,
+  "net": 0.0,
+  "avg_r": 0.0,
+  "win": 0.0,
+  "dd": 0.0,
+  "cost_share": 0.0,
+  "veto": {
+   "placed": 0,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 4,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {},
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": true,
+  "days": "all",
+  "cost_mode": "literal",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 0
+  }
+ },
+ {
+  "trial": 929,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 2,
+  "pf": 0.0,
+  "net": -0.34,
+  "avg_r": -0.5,
+  "win": 0.0,
+  "dd": 0.001,
+  "cost_share": null,
+  "veto": {
+   "placed": 4,
+   "no_mss": 216,
+   "no_fvg": 65,
+   "trend": 29,
+   "pd": 23,
+   "sl_nonpos": 0,
+   "sl_max": 19,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 0,
+   "sl": 1,
+   "be": 1,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "BTCUSD",
+  "tp": "skip",
+  "be": true,
+  "days": "all",
+  "cost_mode": "diagnostic",
+  "ref_price": 47538.3,
+  "profile": {
+   "n": 2,
+   "avg_r": -0.5,
+   "median_r": -0.5,
+   "win_r": 0.0,
+   "sum_r": -1.0,
+   "london": {
+    "n": 1,
+    "sum_r": 0.0
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "long": {
+    "n": 1,
+    "sum_r": 0.0
+   },
+   "short": {
+    "n": 1,
+    "sum_r": -1.0
+   },
+   "exits": {
+    "tp": 0,
+    "sl": 1,
+    "be": 1,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 4,
+    "no_mss": 216,
+    "no_fvg": 65,
+    "trend": 29,
+    "pd": 23,
+    "sl_nonpos": 0,
+    "sl_max": 19,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "break_even": {
+   "Z1": {
+    "n": 2,
+    "gross_bps_per_trade": -14.379171711292726,
+    "median_stop_bps": 24.31305550164444,
+    "avg_r": -0.5,
+    "pf": 0.0
+   },
+   "Z2": {
+    "n": 1,
+    "gross_bps_per_trade": 48.804929450868876,
+    "median_stop_bps": 18.35893885346605,
+    "avg_r": 2.658374203455382,
+    "pf": Infinity
+   }
+  }
+ }
+]

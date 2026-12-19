@@ -1,0 +1,532 @@
+[
+ {
+  "trial": 930,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 86,
+  "pf": 1.352,
+  "net": 147.6,
+  "avg_r": 0.22,
+  "win": 0.326,
+  "dd": 0.138,
+  "cost_share": 0.06,
+  "veto": {
+   "placed": 128,
+   "no_mss": 456,
+   "no_fvg": 317,
+   "trend": 512,
+   "pd": 244,
+   "sl_nonpos": 0,
+   "sl_max": 42,
+   "rcost": 2,
+   "tp": 3,
+   "busy": 0,
+   "caps": 0,
+   "late": 48
+  },
+  "exits": {
+   "tp": 22,
+   "sl": 58,
+   "be": 0,
+   "friday": 4,
+   "end": 0,
+   "tp+be": 2
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "name": "R1-A freq-all",
+  "hypothesis": "Round 0 died at G0 (5-7 Z1 trades). The funnel loses 65% of sweeps at MSS and 60% of shifts at FVG. Readings closer to discretionary practice (raid may close back within 3 bars; NY may raid the London range; H1 swings of the last 5 days are liquidity; MSS on the 3-bar swing within 2 h; the gap may print up to 3 bars after the shift; first pool >= 2R) raise the count without touching the H4 trend and premium/discount filters.",
+  "profile": {
+   "n": 86,
+   "avg_r": 0.21950838028879174,
+   "median_r": -1.006142306853906,
+   "win_r": 0.32558139534883723,
+   "sum_r": 18.87772070483609,
+   "london": {
+    "n": 49,
+    "sum_r": 9.89535147709189
+   },
+   "ny": {
+    "n": 37,
+    "sum_r": 8.982369227744195
+   },
+   "long": {
+    "n": 41,
+    "sum_r": 0.5053016329444127
+   },
+   "short": {
+    "n": 45,
+    "sum_r": 18.372419071891674
+   },
+   "exits": {
+    "tp": 22,
+    "sl": 58,
+    "be": 0,
+    "friday": 4,
+    "end": 0,
+    "tp+be": 2
+   },
+   "veto": {
+    "placed": 128,
+    "no_mss": 456,
+    "no_fvg": 317,
+    "trend": 512,
+    "pd": 244,
+    "sl_nonpos": 0,
+    "sl_max": 42,
+    "rcost": 2,
+    "tp": 3,
+    "busy": 0,
+    "caps": 0,
+    "late": 48
+   },
+   "r_hist": [
+    0,
+    56,
+    2,
+    0,
+    1,
+    3,
+    14,
+    10
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 9,
+    "filled_setups": 86,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.983,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 128,
+     "no_mss": 456,
+     "no_fvg": 317,
+     "trend": 512,
+     "pd": 244,
+     "sl_nonpos": 0,
+     "sl_max": 42,
+     "rcost": 2,
+     "tp": 3,
+     "busy": 0,
+     "caps": 0,
+     "late": 48
+    }
+   }
+  }
+ },
+ {
+  "trial": 931,
+  "furthest": "G1",
+  "verdict": "REJECT",
+  "reason": "no_edge_z1",
+  "n": 160,
+  "pf": 0.872,
+  "net": -105.99,
+  "avg_r": -0.136,
+  "win": 0.225,
+  "dd": 0.381,
+  "cost_share": 0.085,
+  "veto": {
+   "placed": 231,
+   "no_mss": 456,
+   "no_fvg": 317,
+   "trend": 512,
+   "pd": 0,
+   "sl_nonpos": 0,
+   "sl_max": 99,
+   "rcost": 3,
+   "tp": 51,
+   "busy": 2,
+   "caps": 0,
+   "late": 81
+  },
+  "exits": {
+   "tp": 28,
+   "sl": 124,
+   "be": 0,
+   "friday": 5,
+   "end": 0,
+   "tp+be": 3
+  },
+  "gates": [
+   [
+    "G0",
+    true,
+    ""
+   ],
+   [
+    "G1",
+    false,
+    "no_edge,low_return"
+   ]
+  ],
+  "name": "R1-B freq-all no-PD",
+  "hypothesis": "Premium/discount halves the remaining setups; the user's own evidence supports the H4 trend filter (-2.5R with it vs -12.1R without) but has no separate evidence for premium/discount.",
+  "profile": {
+   "n": 160,
+   "avg_r": -0.136379063999544,
+   "median_r": -1.008057581177575,
+   "win_r": 0.225,
+   "sum_r": -21.82065023992704,
+   "london": {
+    "n": 89,
+    "sum_r": -14.698520080919238
+   },
+   "ny": {
+    "n": 71,
+    "sum_r": -7.1221301590077974
+   },
+   "long": {
+    "n": 72,
+    "sum_r": -23.813686965464118
+   },
+   "short": {
+    "n": 88,
+    "sum_r": 1.9930367255370776
+   },
+   "exits": {
+    "tp": 28,
+    "sl": 124,
+    "be": 0,
+    "friday": 5,
+    "end": 0,
+    "tp+be": 3
+   },
+   "veto": {
+    "placed": 231,
+    "no_mss": 456,
+    "no_fvg": 317,
+    "trend": 512,
+    "pd": 0,
+    "sl_nonpos": 0,
+    "sl_max": 99,
+    "rcost": 3,
+    "tp": 51,
+    "busy": 2,
+    "caps": 0,
+    "late": 81
+   },
+   "r_hist": [
+    0,
+    119,
+    5,
+    0,
+    1,
+    4,
+    19,
+    12
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 17,
+    "filled_setups": 160,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.983,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 231,
+     "no_mss": 456,
+     "no_fvg": 317,
+     "trend": 512,
+     "pd": 0,
+     "sl_nonpos": 0,
+     "sl_max": 99,
+     "rcost": 3,
+     "tp": 51,
+     "busy": 2,
+     "caps": 0,
+     "late": 81
+    }
+   },
+   "G1": {
+    "n": 160,
+    "pf": 0.8724957792733573,
+    "net": -105.99156737763042,
+    "win": 0.225,
+    "exp": -0.6624472961101902,
+    "max_dd_pct": 0.3812622686757076,
+    "cost": 62.65500000000101,
+    "cost_share": 0.08487717481807831,
+    "payoff": 3.005263239719342,
+    "breakeven_win": 0.2496714797876986,
+    "avg_r": -0.136379063999544,
+    "sum_r": -21.82065023992704,
+    "win_r": 0.225,
+    "annual_return": -0.05310637147754588,
+    "years": 3.9916704692372043,
+    "exits": {
+     "tp": 28,
+     "sl": 124,
+     "be": 0,
+     "friday": 5,
+     "end": 0,
+     "tp+be": 3
+    }
+   }
+  }
+ },
+ {
+  "trial": 932,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 86,
+  "pf": 1.264,
+  "net": 86.87,
+  "avg_r": 0.144,
+  "win": 0.233,
+  "dd": 0.097,
+  "cost_share": 0.081,
+  "veto": {
+   "placed": 128,
+   "no_mss": 456,
+   "no_fvg": 317,
+   "trend": 512,
+   "pd": 244,
+   "sl_nonpos": 0,
+   "sl_max": 42,
+   "rcost": 2,
+   "tp": 3,
+   "busy": 0,
+   "caps": 0,
+   "late": 48
+  },
+  "exits": {
+   "tp": 18,
+   "sl": 46,
+   "be": 20,
+   "friday": 1,
+   "end": 0,
+   "tp+be": 1
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "name": "R1-C freq-all BE",
+  "hypothesis": "Same as R1-A with the break-even variant: tests whether moving the stop at +1R protects the 2R+ targets.",
+  "profile": {
+   "n": 86,
+   "avg_r": 0.14387968834528586,
+   "median_r": -0.9554430449114251,
+   "win_r": 0.23255813953488372,
+   "sum_r": 12.373653197694583,
+   "london": {
+    "n": 49,
+    "sum_r": 5.019976204960298
+   },
+   "ny": {
+    "n": 37,
+    "sum_r": 7.353676992734284
+   },
+   "long": {
+    "n": 41,
+    "sum_r": -0.5766010036919837
+   },
+   "short": {
+    "n": 45,
+    "sum_r": 12.950254201386562
+   },
+   "exits": {
+    "tp": 18,
+    "sl": 46,
+    "be": 20,
+    "friday": 1,
+    "end": 0,
+    "tp+be": 1
+   },
+   "veto": {
+    "placed": 128,
+    "no_mss": 456,
+    "no_fvg": 317,
+    "trend": 512,
+    "pd": 244,
+    "sl_nonpos": 0,
+    "sl_max": 42,
+    "rcost": 2,
+    "tp": 3,
+    "busy": 0,
+    "caps": 0,
+    "late": 48
+   },
+   "r_hist": [
+    0,
+    44,
+    2,
+    20,
+    0,
+    2,
+    11,
+    7
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 9,
+    "filled_setups": 86,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.983,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 128,
+     "no_mss": 456,
+     "no_fvg": 317,
+     "trend": 512,
+     "pd": 244,
+     "sl_nonpos": 0,
+     "sl_max": 42,
+     "rcost": 2,
+     "tp": 3,
+     "busy": 0,
+     "caps": 0,
+     "late": 48
+    }
+   }
+  }
+ },
+ {
+  "trial": 933,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 57,
+  "pf": 1.461,
+  "net": 123.33,
+  "avg_r": 0.256,
+  "win": 0.333,
+  "dd": 0.109,
+  "cost_share": 0.062,
+  "veto": {
+   "placed": 79,
+   "no_mss": 456,
+   "no_fvg": 317,
+   "trend": 512,
+   "pd": 244,
+   "sl_nonpos": 0,
+   "sl_max": 42,
+   "rcost": 2,
+   "tp": 63,
+   "busy": 0,
+   "caps": 0,
+   "late": 37
+  },
+  "exits": {
+   "tp": 13,
+   "sl": 38,
+   "be": 0,
+   "friday": 4,
+   "end": 0,
+   "tp+be": 2
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "name": "R1-D freq-all lit",
+  "hypothesis": "Same as R1-A with the literal target (nearest pool must be >= 2R): fewer trades, cleaner room to target.",
+  "profile": {
+   "n": 57,
+   "avg_r": 0.25579863557014354,
+   "median_r": -1.0066930018798668,
+   "win_r": 0.3333333333333333,
+   "sum_r": 14.580522227498182,
+   "london": {
+    "n": 37,
+    "sum_r": 12.588156381242339
+   },
+   "ny": {
+    "n": 20,
+    "sum_r": 1.9923658462558431
+   },
+   "long": {
+    "n": 30,
+    "sum_r": -0.07941830467562028
+   },
+   "short": {
+    "n": 27,
+    "sum_r": 14.659940532173797
+   },
+   "exits": {
+    "tp": 13,
+    "sl": 38,
+    "be": 0,
+    "friday": 4,
+    "end": 0,
+    "tp+be": 2
+   },
+   "veto": {
+    "placed": 79,
+    "no_mss": 456,
+    "no_fvg": 317,
+    "trend": 512,
+    "pd": 244,
+    "sl_nonpos": 0,
+    "sl_max": 42,
+    "rcost": 2,
+    "tp": 63,
+    "busy": 0,
+    "caps": 0,
+    "late": 37
+   },
+   "r_hist": [
+    0,
+    36,
+    2,
+    0,
+    1,
+    3,
+    9,
+    6
+   ]
+  },
+  "gate_metrics": {
+   "G0": {
+    "data_ok": true,
+    "no_lookahead": true,
+    "checked_trades": 6,
+    "filled_setups": 57,
+    "min_setups": 150,
+    "worst_planned_risk_usd": 9.951,
+    "risk_cap_usd": 10.0,
+    "risk_ok": true,
+    "veto": {
+     "placed": 79,
+     "no_mss": 456,
+     "no_fvg": 317,
+     "trend": 512,
+     "pd": 244,
+     "sl_nonpos": 0,
+     "sl_max": 42,
+     "rcost": 2,
+     "tp": 63,
+     "busy": 0,
+     "caps": 0,
+     "late": 37
+    }
+   }
+  }
+ }
+]

@@ -1,0 +1,810 @@
+[
+ {
+  "trial": 906,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 5,
+  "pf": 2.566,
+  "net": 29.94,
+  "avg_r": 0.907,
+  "win": 0.6,
+  "dd": 0.046,
+  "cost_share": 0.049,
+  "veto": {
+   "placed": 8,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 6,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 2,
+   "be": 0,
+   "friday": 1,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "lit",
+  "be": false,
+  "account": "acct_500",
+  "profile": {
+   "n": 5,
+   "avg_r": 0.9072302401161096,
+   "median_r": 0.4718756081517633,
+   "win_r": 0.6,
+   "sum_r": 4.536151200580548,
+   "london": {
+    "n": 4,
+    "sum_r": 5.541175696750157
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0050244961696089
+   },
+   "long": {
+    "n": 3,
+    "sum_r": 5.0693000885983945
+   },
+   "short": {
+    "n": 2,
+    "sum_r": -0.5331488880178455
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 2,
+    "be": 0,
+    "friday": 1,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 8,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 6,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    2,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "trial": 907,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 5,
+  "pf": 2.566,
+  "net": 29.94,
+  "avg_r": 0.907,
+  "win": 0.6,
+  "dd": 0.012,
+  "cost_share": 0.049,
+  "veto": {
+   "placed": 8,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 6,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 2,
+   "be": 0,
+   "friday": 1,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "lit",
+  "be": false,
+  "account": "acct_2000",
+  "profile": {
+   "n": 5,
+   "avg_r": 0.9072302401161096,
+   "median_r": 0.4718756081517633,
+   "win_r": 0.6,
+   "sum_r": 4.536151200580548,
+   "london": {
+    "n": 4,
+    "sum_r": 5.541175696750157
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0050244961696089
+   },
+   "long": {
+    "n": 3,
+    "sum_r": 5.0693000885983945
+   },
+   "short": {
+    "n": 2,
+    "sum_r": -0.5331488880178455
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 2,
+    "be": 0,
+    "friday": 1,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 8,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 6,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    2,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "trial": 908,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 5,
+  "pf": 2.319,
+  "net": 25.36,
+  "avg_r": 0.811,
+  "win": 0.4,
+  "dd": 0.043,
+  "cost_share": 0.054,
+  "veto": {
+   "placed": 8,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 6,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 2,
+   "be": 1,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "lit",
+  "be": true,
+  "account": "acct_500",
+  "profile": {
+   "n": 5,
+   "avg_r": 0.810746534450615,
+   "median_r": -0.010542920175710601,
+   "win_r": 0.4,
+   "sum_r": 4.053732672253075,
+   "london": {
+    "n": 4,
+    "sum_r": 5.058757168422684
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0050244961696089
+   },
+   "long": {
+    "n": 3,
+    "sum_r": 5.0693000885983945
+   },
+   "short": {
+    "n": 2,
+    "sum_r": -1.0155674163453194
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 2,
+    "be": 1,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 8,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 6,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    2,
+    0,
+    1,
+    0,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "trial": 909,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 5,
+  "pf": 2.319,
+  "net": 25.36,
+  "avg_r": 0.811,
+  "win": 0.4,
+  "dd": 0.011,
+  "cost_share": 0.054,
+  "veto": {
+   "placed": 8,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 6,
+   "busy": 0,
+   "caps": 0,
+   "late": 0
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 2,
+   "be": 1,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "lit",
+  "be": true,
+  "account": "acct_2000",
+  "profile": {
+   "n": 5,
+   "avg_r": 0.810746534450615,
+   "median_r": -0.010542920175710601,
+   "win_r": 0.4,
+   "sum_r": 4.053732672253075,
+   "london": {
+    "n": 4,
+    "sum_r": 5.058757168422684
+   },
+   "ny": {
+    "n": 1,
+    "sum_r": -1.0050244961696089
+   },
+   "long": {
+    "n": 3,
+    "sum_r": 5.0693000885983945
+   },
+   "short": {
+    "n": 2,
+    "sum_r": -1.0155674163453194
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 2,
+    "be": 1,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 8,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 6,
+    "busy": 0,
+    "caps": 0,
+    "late": 0
+   },
+   "r_hist": [
+    0,
+    2,
+    0,
+    1,
+    0,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "trial": 910,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 7,
+  "pf": 1.275,
+  "net": 10.59,
+  "avg_r": 0.36,
+  "win": 0.429,
+  "dd": 0.073,
+  "cost_share": 0.069,
+  "veto": {
+   "placed": 13,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 1
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 4,
+   "be": 0,
+   "friday": 1,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "skip",
+  "be": false,
+  "account": "acct_500",
+  "profile": {
+   "n": 7,
+   "avg_r": 0.3600844066184541,
+   "median_r": -1.0050244961696089,
+   "win_r": 0.42857142857142855,
+   "sum_r": 2.5205908463291786,
+   "london": {
+    "n": 5,
+    "sum_r": 4.530894508649753
+   },
+   "ny": {
+    "n": 2,
+    "sum_r": -2.010303662320575
+   },
+   "long": {
+    "n": 4,
+    "sum_r": 4.064020922447428
+   },
+   "short": {
+    "n": 3,
+    "sum_r": -1.5434300761182498
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 4,
+    "be": 0,
+    "friday": 1,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 13,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 1
+   },
+   "r_hist": [
+    0,
+    4,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "trial": 911,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 7,
+  "pf": 1.275,
+  "net": 10.59,
+  "avg_r": 0.36,
+  "win": 0.429,
+  "dd": 0.019,
+  "cost_share": 0.069,
+  "veto": {
+   "placed": 13,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 1
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 4,
+   "be": 0,
+   "friday": 1,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "skip",
+  "be": false,
+  "account": "acct_2000",
+  "profile": {
+   "n": 7,
+   "avg_r": 0.3600844066184541,
+   "median_r": -1.0050244961696089,
+   "win_r": 0.42857142857142855,
+   "sum_r": 2.5205908463291786,
+   "london": {
+    "n": 5,
+    "sum_r": 4.530894508649753
+   },
+   "ny": {
+    "n": 2,
+    "sum_r": -2.010303662320575
+   },
+   "long": {
+    "n": 4,
+    "sum_r": 4.064020922447428
+   },
+   "short": {
+    "n": 3,
+    "sum_r": -1.5434300761182498
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 4,
+    "be": 0,
+    "friday": 1,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 13,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 1
+   },
+   "r_hist": [
+    0,
+    4,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "trial": 912,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 7,
+  "pf": 1.156,
+  "net": 6.01,
+  "avg_r": 0.291,
+  "win": 0.286,
+  "dd": 0.081,
+  "cost_share": 0.077,
+  "veto": {
+   "placed": 13,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 1
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 4,
+   "be": 1,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "skip",
+  "be": true,
+  "account": "acct_500",
+  "profile": {
+   "n": 7,
+   "avg_r": 0.2911674740002435,
+   "median_r": -1.0050244961696089,
+   "win_r": 0.2857142857142857,
+   "sum_r": 2.0381723180017044,
+   "london": {
+    "n": 5,
+    "sum_r": 4.048475980322279
+   },
+   "ny": {
+    "n": 2,
+    "sum_r": -2.010303662320575
+   },
+   "long": {
+    "n": 4,
+    "sum_r": 4.064020922447428
+   },
+   "short": {
+    "n": 3,
+    "sum_r": -2.0258486044457236
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 4,
+    "be": 1,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 13,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 1
+   },
+   "r_hist": [
+    0,
+    4,
+    0,
+    1,
+    0,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "trial": 913,
+  "furthest": "G0",
+  "verdict": "REJECT",
+  "reason": "infeasible_or_too_few",
+  "n": 7,
+  "pf": 1.156,
+  "net": 6.01,
+  "avg_r": 0.291,
+  "win": 0.286,
+  "dd": 0.021,
+  "cost_share": 0.077,
+  "veto": {
+   "placed": 13,
+   "no_mss": 348,
+   "no_fvg": 111,
+   "trend": 42,
+   "pd": 16,
+   "sl_nonpos": 0,
+   "sl_max": 3,
+   "rcost": 0,
+   "tp": 0,
+   "busy": 0,
+   "caps": 0,
+   "late": 1
+  },
+  "exits": {
+   "tp": 2,
+   "sl": 4,
+   "be": 1,
+   "friday": 0,
+   "end": 0,
+   "tp+be": 0
+  },
+  "gates": [
+   [
+    "G0",
+    false,
+    "too_few_setups"
+   ]
+  ],
+  "symbol": "XAUUSD",
+  "tp": "skip",
+  "be": true,
+  "account": "acct_2000",
+  "profile": {
+   "n": 7,
+   "avg_r": 0.2911674740002435,
+   "median_r": -1.0050244961696089,
+   "win_r": 0.2857142857142857,
+   "sum_r": 2.0381723180017044,
+   "london": {
+    "n": 5,
+    "sum_r": 4.048475980322279
+   },
+   "ny": {
+    "n": 2,
+    "sum_r": -2.010303662320575
+   },
+   "long": {
+    "n": 4,
+    "sum_r": 4.064020922447428
+   },
+   "short": {
+    "n": 3,
+    "sum_r": -2.0258486044457236
+   },
+   "exits": {
+    "tp": 2,
+    "sl": 4,
+    "be": 1,
+    "friday": 0,
+    "end": 0,
+    "tp+be": 0
+   },
+   "veto": {
+    "placed": 13,
+    "no_mss": 348,
+    "no_fvg": 111,
+    "trend": 42,
+    "pd": 16,
+    "sl_nonpos": 0,
+    "sl_max": 3,
+    "rcost": 0,
+    "tp": 0,
+    "busy": 0,
+    "caps": 0,
+    "late": 1
+   },
+   "r_hist": [
+    0,
+    4,
+    0,
+    1,
+    0,
+    0,
+    1,
+    1
+   ]
+  }
+ }
+]
