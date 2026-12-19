@@ -1,0 +1,103 @@
+{
+ "round": "smc_round3",
+ "created_utc": "2026-12-19T23:37:38+00:00",
+ "authorised_by": "user message 2026-12-19 night (repair loop)",
+ "diagnosis_round2": {
+  "R2-A PD-only": {
+   "n": 255,
+   "pf": 1.109
+  },
+  "R2-B patience": {
+   "n": 104,
+   "pf": 1.392,
+   "avg_r": 0.266
+  },
+  "R2-C PD-only+patience": {
+   "n": 294,
+   "pf": 1.129,
+   "max_dd": 0.245
+  },
+  "note": "trend+PD: quality but too few; PD-only: enough trades, PF under 1.15"
+ },
+ "g5_note": "G5 now also perturbs the repair options present in a spec (sweep_bars, fvg_after +-1, pd_level x0.9/1.1, h1_days x0.8/1.2)",
+ "candidates": [
+  {
+   "name": "R3-A PD-only OTE",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6,
+     "pd_level": 0.62
+    },
+    "use": {
+     "trend": false,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "R2-C (294 trades, PF 1.13) shows PD carries the edge but the midpoint admits weak trades. ICT's optimal trade entry starts at 0.62 of the range (value from the method, not tuned here): sells only in the top 38% of the H4 range, buys in the bottom 38%. Expect fewer, stronger trades (target >= 150, PF >= 1.15)."
+  },
+  {
+   "name": "R3-B trend+PD more liquidity",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6,
+     "h1_days": 10.0
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "R2-B (trend + PD, 104 trades, PF 1.39) is short of 150. H1 swings of the last 10 days instead of 5 add resting liquidity to raid (older swing highs/lows hold more stops)."
+  }
+ ]
+}
