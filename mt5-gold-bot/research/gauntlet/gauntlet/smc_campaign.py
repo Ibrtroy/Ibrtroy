@@ -20,7 +20,7 @@ from .ledger import Ledger
 from .market import Market, load
 from .smc import make_spec, run_smc, variant, prepare
 from .smc_gates import run_trial, summary_line, THRESH
-from .zones import Zones, _exclude
+from .zones import STRESS_FIXED, Zones, _exclude
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "runs" / "smc"
@@ -64,6 +64,58 @@ class BtcZones:
 
     def sandbox(self):
         return self.btc.between("2026-12-01", "2027-01-01", name="BTC_sandbox")
+
+
+# Amendment A1 (specs/smc_amendment_A1.json): Z0 = gold 2010-2015 extends the in-sample zone
+Z0_YEARS = range(2010, 2016)
+A1_STRESS = {"gold_top_2011": ("2011-08-01", "2011-10-01"), "snb_2015": ("2015-01-14", "2015-01-22")}
+
+
+def concat(ms, name):
+    ms = [m for m in ms if len(m)]
+    return Market(name, np.concatenate([m.t for m in ms]), np.concatenate([m.o for m in ms]),
+                  np.concatenate([m.h for m in ms]), np.concatenate([m.l for m in ms]),
+                  np.concatenate([m.c for m in ms]), np.concatenate([m.spr for m in ms]), ms[0].contract, tf=1)
+
+
+class GoldZonesX:
+    """Z1X = Z0 (2010-2015, each year scaled to today's level) + Z1; Z3 gains the A1 stress windows.
+    Everything else is the base gauntlet's zones."""
+
+    def __init__(self, base: Zones):
+        self.base = base
+
+    @cached_property
+    def z0(self) -> Market:
+        g = self.base.gold
+        stress = list(STRESS_FIXED.values()) + list(A1_STRESS.values())
+        parts = [self.base._today(_exclude(g.between(f"{y}-01-01", f"{y + 1}-01-01", name=f"Z0_{y}"), stress))
+                 for y in Z0_YEARS]
+        return concat(parts, "Z0")
+
+    @cached_property
+    def z1(self) -> Market:
+        return concat([self.z0, self.base.z1], "Z1X")
+
+    @property
+    def z2(self):
+        return self.base.z2
+
+    @cached_property
+    def z3(self):
+        out = dict(self.base.z3)
+        for k, (a, b) in A1_STRESS.items():
+            m = self.base._today(self.base.gold.between(a, b, name=k))
+            if len(m) > 2000:
+                out[k] = m
+        return out
+
+    @property
+    def z4(self):
+        return self.base.z4
+
+    def z5(self):
+        return self.base.z5()
 
 
 def accounts():
@@ -184,7 +236,16 @@ def main():
         round0()
     elif a.cmd == "round":
         spec = json.loads(Path(a.file).read_text())
-        run_round(spec["round"], spec["candidates"])
+        z = GoldZonesX(Zones.build()) if spec.get("zones") == "Z1X" else None
+        out = run_round(spec["round"], spec["candidates"], symbol_zones=z)
+        if z is not None:   # A1 pre-registered check: Z0 alone (unseen years for 2016-2019 designs)
+            acc = accounts()
+            for c, line in zip(spec["candidates"], out):
+                rows, st, ex = run_smc(c["spec"], z.z0, acc[c.get("account", "acct_500")])
+                line["z0_alone"] = {"n": st["n"], "pf": st["pf"], "avg_r": st["avg_r"], "net": st["net"],
+                                    "max_dd": st["max_dd_pct"]}
+                print(json.dumps({"name": c["name"], "z0_alone": line["z0_alone"]}, default=float))
+            _save(spec["round"], out)
 
 
 if __name__ == "__main__":

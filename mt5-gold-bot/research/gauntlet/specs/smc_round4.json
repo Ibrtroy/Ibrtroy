@@ -1,0 +1,124 @@
+{
+ "round": "smc_round4",
+ "zones": "Z1X",
+ "created_utc": "2026-12-19T23:40:40+00:00",
+ "authorised_by": "user message 2026-12-19 night (repair loop); amendment A1",
+ "note": "written while the 2010-2015 download is still running; no Z0 result has been seen",
+ "candidates": [
+  {
+   "name": "R4-A R3-B on Z1X",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6,
+     "h1_days": 10.0
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Amendment A1: the trend+PD branch (Z1 PF 1.35-1.48 in three versions) keeps its edge over 2010-2019, which also clears G0's 150-trade bar. Unchanged rules, unchanged thresholds."
+  },
+  {
+   "name": "R4-B R2-B on Z1X",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 36,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 6,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 6
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Reported check of the 5-day H1 liquidity version on the same extended zone."
+  },
+  {
+   "name": "R4-C R1-A on Z1X",
+   "spec": {
+    "family": "smc_a",
+    "symbol": "XAUUSD",
+    "tp_mode": "skip",
+    "be": false,
+    "days": "weekdays",
+    "cost_mode": "literal",
+    "inducement": false,
+    "params": {
+     "buffer": 1.5,
+     "buffer_pct": 0.0,
+     "max_sl": 10.0,
+     "max_sl_pct": 0.0,
+     "split_sl": 5.0,
+     "min_rr": 2.0,
+     "rcost": 0.1,
+     "mss_window": 24,
+     "fractal_n": 1,
+     "slip": null,
+     "sweep_bars": 3,
+     "lvl_london": true,
+     "lvl_h1": true,
+     "fvg_after": 3
+    },
+    "use": {
+     "trend": true,
+     "pd": true,
+     "rcost_gate": true,
+     "sl_gate": true,
+     "caps": true,
+     "news": true
+    },
+    "tf": 1
+   },
+   "hypothesis": "Reported check of the first repair version (less patience) on the same extended zone."
+  }
+ ]
+}
