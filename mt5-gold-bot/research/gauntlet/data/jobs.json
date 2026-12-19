@@ -8,6 +8,7 @@
     {"symbol": "XAGUSD", "sides": ["BID", "ASK"], "from": "2022-01", "to": "2023-12"},
     {"symbol": "EURUSD", "sides": ["BID", "ASK"], "from": "2022-01", "to": "2023-12"},
     {"symbol": "USDJPY", "sides": ["BID", "ASK"], "from": "2022-01", "to": "2023-12"},
-    {"symbol": "USA500IDXUSD", "sides": ["BID", "ASK"], "from": "2022-01", "to": "2023-12"}
+    {"symbol": "USA500IDXUSD", "sides": ["BID", "ASK"], "from": "2022-01", "to": "2023-12"},
+    {"symbol": "BTCUSD", "sides": ["BID", "ASK"], "from": "2018-01", "to": "2026-12"}
   ]
 }

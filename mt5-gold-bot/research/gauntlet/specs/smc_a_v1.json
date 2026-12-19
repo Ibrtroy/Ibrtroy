@@ -1,0 +1,55 @@
+{
+ "_frozen": "2026-12-19, before any SMC run. Pre-registered interpretations of Strategy A v1 (pasted by the user). Changing anything here after a run is a new trial, not a fix.",
+ "family": "smc_a",
+ "version": 1,
+ "source": "Strategy A v1 (user paste 2026-12-19): H4 close-break trend, premium/discount, sweep -> M5 MSS -> FVG limit, sessions Cairo 09-12 and 14-17, block 15:20-15:45, SL beyond sweep wick + buffer, TP nearest opposite liquidity >= 2R, R-COST spread <= 10% SL, 0.01 lot, 1 trade at a time, 2 trades/day, 2 losses/day stop, split when SL <= $5, Friday close 21:00 Cairo.",
+ "interpretations": {
+  "clock": "America/New_York with DST. London 02:00-05:00, NY 07:00-10:00, entry block 08:20-08:45 (= Cairo 09-12, 14-17, 15:20-15:45 under Egypt's DST since 2023). Friday close 14:00 NY (= 21:00 Cairo).",
+  "h4_trend": "H4 bars aligned to UTC 00/04/08/12/16/20. Fractal n=2 swings (strict), confirmed 2 bars after the pivot. Trend flips to up when an H4 close is above the last confirmed swing high, to down when below the last confirmed swing low. Wicks do not count. Known only after the H4 bar closes.",
+  "premium_discount": "mid = (last confirmed H4 swing high + last confirmed H4 swing low) / 2. Sell limit price must be > mid, buy limit price must be < mid.",
+  "sweep_levels": "Asia H/L = bid high/low of NY 20:00-24:00 of the previous evening; PDH/PDL = previous UTC day (Exness server day). A level is consumed by its first penetration; a sweep is that first penetration when the same 5m bar closes back inside (wick beyond, close inside). Only 5m bars that open from 30 min before a session to its end count.",
+  "mss": "First 5m bar within 12 bars after the sweep whose close is beyond the last confirmed 5m fractal (n=2) low (bearish) / high (bullish), confirmed before that bar opened.",
+  "fvg": "3-candle gap fully inside [sweep bar, MSS bar]: bearish low[k-2] > high[k], bullish high[k-2] < low[k]. The most recent gap still untouched at the MSS close. Limit at the near edge (bearish: high[k]; bullish: low[k]). Cancelled at the end of the session the setup belongs to.",
+  "stop": "Beyond the most extreme price from the sweep bar to the MSS bar, plus buffer. Skip if wider than max SL.",
+  "target_pools": "Opposite-side levels still intact at the MSS close: Asia H/L, PDH/PDL, London H/L (NY session only), H1 fractal (n=2) highs/lows confirmed in the last 5 days.",
+  "tp_modes": {"lit": "nearest pool; skip the trade if it is closer than 2R", "skip": "first pool at >= 2R; skip if none"},
+  "split": "If SL distance <= split_sl: two orders, same entry and SL. Order 1 at TP1, order 2 at the next pool beyond TP1 (if none, the setup is a single order). When order 1 fills its TP, order 2's SL moves to entry.",
+  "be": "Variant: once price is 1R in favour (on the exit side of the quote), SL moves to entry from the next M1 bar.",
+  "concurrency": "One pending or open setup at a time; new setups are ignored meanwhile. Max 2 filled setups per NY day; after 2 losing setups in a NY day no new orders that day. A split pair counts as one setup.",
+  "news": "No fills 08:20-08:45 NY every weekday (8:30 ET releases), plus the gauntlet NFP blackout (12:00-14:30 UTC first Fridays) and the volatility-spike proxy. 10:00 ET releases are a known gap.",
+  "execution": "M1 bid OHLC + real spread (ask close - bid close). Sell limit fills when bid high >= price; buy limit when ask low <= price; gaps fill at the open. Stops fill at the level or the open if gapped, plus slippage. SL before TP on the same bar; on the fill bar only the SL can trigger.",
+  "rcost": "At placement: current spread <= 10% of the SL distance, else skip.",
+  "swap": "Not modelled (reported as a gap)."
+ },
+ "symbols": {
+  "XAUUSD": {"level_scaling": "zones._today (constants are today's dollars)", "buffer": 1.5, "max_sl": 10.0, "split_sl": 5.0, "slip": "account (0.05)", "days": ["weekdays"]},
+  "BTCUSD": {"level_scaling": "none (constants as % of price)", "buffer_pct": "30 / ref_price (median close of the last 20 days in the data)", "max_sl_pct": 0.003, "split_sl": 0.0, "slip": 5.0, "contract": 1.0, "days": ["weekdays", "all (user request 2026-12-19: BTC trades 7 days; no Friday close)"]}
+ },
+ "grid": {"tp_mode": ["lit", "skip"], "be": [false, true], "accounts": ["acct_500 (primary)", "acct_2000 (reference)"]},
+ "after_grid": "inducement on the best Z1 cell only: a fractal n=1 high (bearish) / low (bullish) between the MSS and the FVG near edge must be swept before the limit fills; if not, the order waits.",
+ "costs": {
+  "XAUUSD": "Dukascopy real spread + account slip.",
+  "BTCUSD": "literal: Dukascopy real spread (R-COST binding). diagnostic (never promotable): spread 0 and R-COST off, to measure the gross edge and the break-even cost in bps."
+ },
+ "zones": {
+  "XAUUSD": "as gauntlet v2: Z1 2016-2019, Z2 2020-2023, both minus STRESS_FIXED; Z3 stress; Z6 2024-2026 sealed.",
+  "BTCUSD": "Z1 2018-01-01..2022-01-01, Z2 2022-01-01..2024-01-01, both minus BTC stress (covid 2020-02-20..2020-04-15, may_2021 2021-05-01..2021-06-01, luna 2022-05-01..2022-07-01, ftx 2022-11-01..2022-12-01); Z3 = those windows; Z6 2024-01-01..2026-12-01 sealed; sandbox 2026-12-01..end (Keel mechanics only)."
+ },
+ "gates": {
+  "G0": "planned risk per setup <= sl_pct x equity; Z1 filled setups >= 150 (detect 0.25R at t>=2 with sd~1.5R needs ~144); engine leakage test in tests/test_smc.py",
+  "G1": "Z1 net: PF >= 1.15, expectancy > 0, cost_share <= 0.50, annual return >= 5% of equity",
+  "G2": "200 random baselines with the same count, sessions, SL and R-multiple distributions: R0 random side, R1 H4-trend side; pass only above p95 of both (PF)",
+  "G3": "spread and slip x1.5: Z1 PF >= 1.05",
+  "G4": "orders active one M1 bar later: Z1 PF >= 1.05",
+  "G5": "neighbours +-20% (+-1 for integers) on buffer, max SL, min RR, fractal n, MSS window: >= 70% keep PF >= 0.90",
+  "G6": ">= 60% of Z1 years net positive",
+  "G7": "Z2 PF >= 1.05 and (PF_Z2-1) >= 60% of (PF_Z1-1)",
+  "G8": "2000 trade bootstraps: p95 max DD <= 20% of equity",
+  "G9": "Z3: >= 50% of windows PF >= 1, worst DD <= 25%",
+  "G10": "Z4 (XAG, EURUSD, USDJPY, US500 2022-2023, gold only) with constants scaled by ATR ratio: >= 2 markets PF >= 1",
+  "G11": "Z5 synthetic: worst DD <= 30%",
+  "G12": "DSR >= 0.95 with n_trials = SMC trials + 20 (the user's earlier tests); the all-ledger count is reported too"
+ },
+ "budget": "8 gold cells (2x2 x 2 accounts) + BTC 2x2 x 2 day-modes on acct_500, literal and diagnostic + 1 inducement run. No search on the user's rules in this round.",
+ "prior_evidence": "User's own test: 17 trades in 4 months of gold, 29% winners, -2.5R; without the H4 filter -12.1R. Demo: 0 trades."
+}
