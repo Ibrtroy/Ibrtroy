@@ -1,0 +1,6 @@
+{
+  "name": "smc-backtest-data",
+  "private": true,
+  "description": "Free forex/gold data from Dukascopy",
+  "dependencies": { "dukascopy-node": "^1.46.6" }
+}
