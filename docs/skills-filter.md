@@ -4,17 +4,27 @@
 
 ## BLUF
 
-- الحساب يحمّل الآن قرابة **290 skill و43 agent و54 command و75 MCP server من الـ plugins**، إضافة إلى 31 connector. هذا أسوأ من حالة الفيديو (140 skill).
-- القرار: **احذف 20 من 24 plugin** و**15 من 25 skill حساب** و**19 من 31 connector** (و3 أخرى مشروطة بما تتداول عليه). يبقى أقل من 50 skill، و12 connector أو أقل.
-- كلفة قائمة الـ plugin skills تنزل من ~31,900 token إلى ~870 token في كل جلسة [تقدير: عدد الأحرف ÷ 4]، أي انخفاض بنحو 97%.
+- الحساب فيه **33 plugin = 290 skill و50 agent و73 command و122 MCP server**، إضافة إلى 25 skill حساب و31 connector. المجموع قرابة 337 skill، أي أكثر من ضعف مثال الفيديو (140).
+- القرار: **احذف 29 من 33 plugin** و**15 من 25 skill حساب** و**4 connectors متصلة** لا تخدم عملك، ثم اختر أدوات التداول. يبقى أقل من 50 skill.
+- كلفة قائمة الـ plugin skills تنزل من ~39,500 token إلى ~870 token في كل جلسة [تقدير: عدد الأحرف ÷ 4]، أي انخفاض بنحو 98%.
 - الثقة: مرتفعة في القياس (من الملفات مباشرة). متوسطة في قرار الـ connectors الخاصة بالتداول لأنها تعتمد على الوسيط الذي تستخدمه فعلاً (موسومة "قرارك").
+
+## حالة التنفيذ (آخر فحص: 2026-12-20)
+
+| البند | المطلوب | المنفّذ | المتبقي |
+|---|---|---|---|
+| Plugins | احذف 29 | 0 | 29 |
+| Skills الحساب | احذف 15 | 0 | 15 |
+| Connectors متصلة بلا فائدة | 4 | 3 (MCPJam، PlaceCall، Windsor.ai) | Perplexity Computer |
+| FiveSocket المكرر | احذف MT5 (قراءة فقط)، أبقِ MCP (فيه تنفيذ) | العكس: فُصل Fivesocket MCP وبقي MT5 | صحيح إن أردت أن لا يستطيع Claude فتح صفقات. غير ذلك اعكسه. |
+| أداة backtest واحدة | Keel أو TEXT TO QUANT | لم يُحسم | قرارك |
 
 ## لماذا هذا مهم: الدليل من هذه الجلسة نفسها
 
 1. كل skill يُقرأ اسمه ووصفه في بداية كل جلسة. مع 290 skill اضطر النظام إلى **قص الأوصاف** (نص تحذير النظام: "This list is shortened to save room"). الوصف المقصوص يعني أن Claude يختار الـ skill الخطأ أو لا يختار شيئاً. هذا بالضبط "slower, dumber" في الفيديو.
 2. **47 من 75 MCP server** في الـ plugins فشلت في الاتصال في هذه الجلسة (ERR_PROXY_TUNNEL أو تحتاج تسجيل دخول). تحمّل ولا تعمل.
 3. **التكرار**: نفس الوظيفة بثلاث إلى خمس نسخ (القسم 3).
-4. كل الـ 24 plugin أُضيفت إلى الحساب بين 2026-12-18 و2026-12-20 (من `manifest.json`)، أي دفعة واحدة، وهذا عكس قاعدة الفيديو "Add one skill at a time".
+4. 19 plugin أُضيفت يومي 2026-09-24 و25، و7 أخرى في 2026-12-18 خلال ساعة ونصف (من `manifest.json`): دفعات كبيرة، وهذا عكس قاعدة الفيديو "Add one skill at a time".
 
 ## قاعدة الفيديو (ما قاله فعلاً)
 
@@ -30,7 +40,7 @@
 
 ---
 
-## 1. الـ Plugins (24): أبقِ 4، احذف 20
+## 1. الـ Plugins (33): أبقِ 4، احذف 29
 
 القياس من `/root/.claude/plugins/synced/*`. الـ tokens = كلفة قائمة الأسماء والأوصاف في كل جلسة [تقدير].
 
@@ -67,8 +77,17 @@
 | lexi-cards | 1 · 0 · 0 | 0 | 73 | بطاقات حفظ مفردات. |
 | brightpath-noah | 1 · 0 · 0 | 1 | 55 | تأمين صحي أمريكي. الـ server فشل. |
 | ppcd-method | 1 · 0 · 0 | 0 | 45 | طريقة تعلّم. لا حاجة. |
+| claude-for-financial-advisors | 8 · 7 · 0 | 37 | 2,567 | أدوات مستشار ثروات أمريكي (Schwab، Orion، Addepar). 37 server كلها فشلت. |
+| private-equity | 10 · 0 · 10 | 0 | 1,272 | صناديق ملكية خاصة (IC memo، IRR). ليس عملك. |
+| equity-research | 9 · 0 · 9 | 0 | 1,044 | تقارير محللي أسهم مؤسسية. وحدة /company عندك تغطي الحاجة. |
+| blackrock-advisor-center-plugin | 7 · 0 · 0 | 1 | 905 | منصة BlackRock للمستشارين. الـ server فشل. |
+| human-resources | 9 · 0 · 0 | 5 | 630 | توظيف ورواتب وتقييم موظفين. |
+| sp-global | 3 · 0 · 0 | 1 | 430 | يحتاج اشتراك S&P Capital IQ. |
+| quanterlab | 4 · 0 · 0 | 1 | 285 | backtest أسهم وwalk-forward. يطابق /quant لكنه backtester ثالث فوق Keel وTEXT TO QUANT. أبقه فقط إن اخترته بدلاً منهما. |
+| equibles | 1 · 0 · 0 | 1 | 243 | بيانات سوق تحتاج حساباً. مصادر البيانات عندك تكفي. |
+| ancestralfire | 1 · 0 · 0 | 1 | 177 | أنساب وشجرة العائلة. |
 
-**قبل:** 238 skill · 43 agent · 54 command · 75 MCP server · ~31,900 token
+**قبل:** 290 skill · 50 agent · 73 command · 122 MCP server · ~39,500 token
 **بعد:** 16 skill · 0 agent · 0 command · 1 MCP server · ~870 token
 
 ## 2. Skills الحساب (Anthropic، 25): أبقِ 10، احذف 15
@@ -97,13 +116,13 @@
 | Debugging | superpowers:systematic-debugging · engineering:debug (2) |
 | الرواتب | small-business:payroll-prep · small-business:plan-payroll (2) |
 
-## 4. الـ Connectors (31): احذف 19، أبقِ 12 (3 منها مشروطة)
+## 4. الـ Connectors (31): الأولوية للـ 4 المتصلة، ثم أدوات التداول
 
-### غير متصلة أصلاً (14): احذفها كلها
+### غير متصلة أصلاً (14): تنظيف فقط، لا تؤثر على الأداء
 
 #memory · Alpha Vantage · Blackthorn Forge (فعاليات Salesforce) · Clio (قانون) · ElevenLabs · Notion · Quantconnect · Revolut X · Slack · TestChimp · Tradingmcp (يحتاج إعادة اتصال) · TradingView · Upwork · Webull
 
-استثناء: إن كنت تنوي فعلاً ربط واحد منها هذا الأسبوع فاربطه، واحذف الباقي.
+تصحيح: هذه لا تُحمَّل في الجلسة (`enabledInChat: false`)، فكلفتها على الـ context صفر. حذفها ترتيب للقائمة فقط، فلا أولوية له.
 
 ### متصلة ولا تخدم عملك (4): احذف
 
