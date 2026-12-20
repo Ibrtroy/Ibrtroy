@@ -1,0 +1,168 @@
+# فلتر الـ Skills والـ Plugins والـ Connectors
+
+التاريخ: 2026-12-20 · المرجع: فيديو "Stop installing every Claude skill you see" (59 ثانية، 30 skill في 5 صفوف)
+
+## BLUF
+
+- الحساب يحمّل الآن قرابة **290 skill و43 agent و54 command و75 MCP server من الـ plugins**، إضافة إلى 31 connector. هذا أسوأ من حالة الفيديو (140 skill).
+- القرار: **احذف 20 من 24 plugin** و**15 من 25 skill حساب** و**19 من 31 connector** (و3 أخرى مشروطة بما تتداول عليه). يبقى أقل من 50 skill، و12 connector أو أقل.
+- كلفة قائمة الـ plugin skills تنزل من ~31,900 token إلى ~870 token في كل جلسة [تقدير: عدد الأحرف ÷ 4]، أي انخفاض بنحو 97%.
+- الثقة: مرتفعة في القياس (من الملفات مباشرة). متوسطة في قرار الـ connectors الخاصة بالتداول لأنها تعتمد على الوسيط الذي تستخدمه فعلاً (موسومة "قرارك").
+
+## لماذا هذا مهم: الدليل من هذه الجلسة نفسها
+
+1. كل skill يُقرأ اسمه ووصفه في بداية كل جلسة. مع 290 skill اضطر النظام إلى **قص الأوصاف** (نص تحذير النظام: "This list is shortened to save room"). الوصف المقصوص يعني أن Claude يختار الـ skill الخطأ أو لا يختار شيئاً. هذا بالضبط "slower, dumber" في الفيديو.
+2. **47 من 75 MCP server** في الـ plugins فشلت في الاتصال في هذه الجلسة (ERR_PROXY_TUNNEL أو تحتاج تسجيل دخول). تحمّل ولا تعمل.
+3. **التكرار**: نفس الوظيفة بثلاث إلى خمس نسخ (القسم 3).
+4. كل الـ 24 plugin أُضيفت إلى الحساب بين 2026-12-18 و2026-12-20 (من `manifest.json`)، أي دفعة واحدة، وهذا عكس قاعدة الفيديو "Add one skill at a time".
+
+## قاعدة الفيديو (ما قاله فعلاً)
+
+| الإطار | النص على الشاشة |
+|---|---|
+| 0:00 | "STOP installing every skill" · 140 installed · context 100% · "thinking, slowly" |
+| 0:08 | "sorted by job" · "You only need YOUR row" |
+| 0:49 | "All 30 at once?" ثم "installing all 30" (المثال السلبي) |
+| 0:51 | "Pick ONE row" · context 18% · "fast again" |
+| 0:53 | "Add one skill at a time" · "6 skills, not 140" · "week 1: Superpowers → then the next" |
+
+الخلاصة: الفيديو لا يقول "ثبّت الـ 30". يقول: اختر صفاً واحداً، وأضف واحداً كل مرة.
+
+---
+
+## 1. الـ Plugins (24): أبقِ 4، احذف 20
+
+القياس من `/root/.claude/plugins/synced/*`. الـ tokens = كلفة قائمة الأسماء والأوصاف في كل جلسة [تقدير].
+
+### أبقِ
+
+| Plugin | skills | MCP | tokens | السبب |
+|---|---|---|---|---|
+| superpowers | 15 | 0 | 695 | الصف الأول في الفيديو و"week 1". التخطيط والاختبار قبل الكود. موجود أصلاً. |
+| watch-video | 1 | 0 | 171 | استُخدم في هذه الجلسة لقراءة الفيديو. لا بديل له. |
+| exit-memory-update | 0 | 0 | 0 | hook فقط: يعرض تحديث CLAUDE.md عند الخروج. يطابق قاعدتك "اقترح حفظ القرارات". كلفته صفر. |
+| playwright | 0 | 1 | 0 | أدوات متصفح deferred (أسماء فقط). مفيد لاختبار الصفحات. |
+
+### احذف
+
+| Plugin | skills · agents · cmds | MCP | tokens | السبب |
+|---|---|---|---|---|
+| small-business | 44 · 0 · 0 | 35 | 8,911 | رواتب وفواتير وإعلانات لشركة صغيرة. ليس عملك. 35 server كلها فشلت. |
+| evermuse | 43 · 0 · 34 | 1 | 7,845 | إدارة منتج. كل skill تقريباً مكرر مرتين داخل نفس الـ plugin. الـ server فشل. |
+| agentic-council | 66 · 38 · 9 | 0 | 7,168 | 38 agent تضخّم وصف أداة Agent. يكرر أدواتك /redteam و/devil و/premortem. |
+| desktop-commander | 6 · 0 · 0 | 0 | 1,068 | يكرر Bash وRead وEdit المدمجة. (أبقه فقط إن كنت تستخدم Claude Desktop chat للوصول لملفات جهازك.) |
+| design-skills | 10 · 0 · 0 | 0 | 1,016 | يكرر agentic-council وanthropic. لا تعمل على UI الآن. |
+| data | 10 · 0 · 0 | 8 | 883 | servers لـ Snowflake وDatabricks وBigQuery وAmplitude: لا تستخدمها. التحليل الإحصائي يغطيه Python وxlsx. |
+| engineering | 10 · 0 · 0 | 10 | 687 | يكرر superpowers (debug، testing) و/code-review المدمج. |
+| ultronalyser | 4 · 2 · 0 | 0 | 646 | تدقيق أمني. /security-review المدمج يكفي. |
+| finance | 8 · 0 · 0 | 6 | 585 | محاسبة شركات (SOX، قيود يومية). التداول ليس محاسبة. |
+| transcribe-so | 3 · 0 · 1 | 1 | 396 | يكرر watch-video ويحتاج حساباً خارجياً. |
+| specway | 4 · 0 · 0 | 1 | 363 | توثيق APIs. لا حاجة. |
+| storm | 2 · 3 · 0 | 0 | 332 | يكرر deep-research الموجود في skills الحساب. |
+| slatemark | 1 · 0 · 6 | 1 | 294 | بيانات سوق. عندك أدوات تداول أكثر من اللازم أصلاً. الـ server فشل. |
+| productivity | 4 · 0 · 0 | 9 | 266 | Asana وJira وLinear وMonday وNotion وSlack: كلها فشلت. |
+| cowork-plugin-management | 2 · 0 · 0 | 0 | 173 | إدارة plugins لـ Cowork. لا حاجة. |
+| pdf-viewer | 1 · 0 · 4 | 1 | 136 | يكرر skill الـ pdf في الحساب. |
+| terros | 1 · 0 · 0 | 1 | 87 | لا علاقة بعملك. |
+| lexi-cards | 1 · 0 · 0 | 0 | 73 | بطاقات حفظ مفردات. |
+| brightpath-noah | 1 · 0 · 0 | 1 | 55 | تأمين صحي أمريكي. الـ server فشل. |
+| ppcd-method | 1 · 0 · 0 | 0 | 45 | طريقة تعلّم. لا حاجة. |
+
+**قبل:** 238 skill · 43 agent · 54 command · 75 MCP server · ~31,900 token
+**بعد:** 16 skill · 0 agent · 0 command · 1 MCP server · ~870 token
+
+## 2. Skills الحساب (Anthropic، 25): أبقِ 10، احذف 15
+
+| القرار | Skills |
+|---|---|
+| أبقِ | docx · pdf · pptx · xlsx · deep-research · doc-coauthoring · docs · skill-creator · google-workspace · web-artifacts-builder |
+| احذف | algorithmic-art · android-widget-builder · iphone-widget-builder · brand-guidelines (هوية Anthropic لا هويتك) · canvas-design · slack-gif-creator · theme-factory · internal-comms · morning · import-memory (يُستخدم مرة واحدة) · mcp-builder · artifact-emulator · computer-use · chrome-browser · built-in-browser |
+
+ملاحظة: آخر ثلاثة (computer-use، chrome-browser، built-in-browser) أبقها إن كنت تتحكم في المتصفح من Claude Desktop. في الجلسات السحابية لا تعمل.
+
+## 3. التكرار (لماذا الاختيار يضعف)
+
+| الوظيفة | النسخ المحمّلة الآن |
+|---|---|
+| تحليل المنافسين | evermuse:competitive-analysis · evermuse:competitor-analysis · evermuse:battlecard · evermuse:competitive-battlecard · agentic-council:competitive-analysis (5) |
+| الإغلاق المحاسبي الشهري | finance:close-management · agentic-council:finance-close-checklist · small-business:close-month · small-business:month-end-prep (4) |
+| Code review | /code-review المدمج · engineering:code-review · superpowers:requesting-code-review · evermuse:review-pr (4) |
+| العصف الذهني | superpowers:brainstorming · evermuse:brainstorm · evermuse:brainstorm-ideas · agentic-council:brainstorm (4) |
+| PRD والمواصفات | evermuse:write-prd · evermuse:create-prd · evermuse:spec · evermuse:write-feature-spec (4) |
+| التفريغ الصوتي | watch-video · transcribe-so (3 skills) (4) |
+| استراتيجية الاختبار | superpowers:test-driven-development · engineering:testing-strategy · agentic-council:testing-strategy (3) |
+| قيود اليومية | finance:journal-entry · finance:journal-entry-prep · agentic-council:finance-journal-entries (3) |
+| الضرائب | small-business:tax-prep · small-business:tax-season-organizer · agentic-council:finance-tax-research (3) |
+| خريطة رحلة المستخدم | design-skills:journey-mapping · agentic-council:journey-mapping · evermuse:customer-journey-map (3) |
+| Debugging | superpowers:systematic-debugging · engineering:debug (2) |
+| الرواتب | small-business:payroll-prep · small-business:plan-payroll (2) |
+
+## 4. الـ Connectors (31): احذف 19، أبقِ 12 (3 منها مشروطة)
+
+### غير متصلة أصلاً (14): احذفها كلها
+
+#memory · Alpha Vantage · Blackthorn Forge (فعاليات Salesforce) · Clio (قانون) · ElevenLabs · Notion · Quantconnect · Revolut X · Slack · TestChimp · Tradingmcp (يحتاج إعادة اتصال) · TradingView · Upwork · Webull
+
+استثناء: إن كنت تنوي فعلاً ربط واحد منها هذا الأسبوع فاربطه، واحذف الباقي.
+
+### متصلة ولا تخدم عملك (4): احذف
+
+| Connector | السبب |
+|---|---|
+| MCPJam | اختبار MCP servers. قرابة 165 أداة deferred. أكبر حمل بلا فائدة. |
+| Windsor.ai | تقارير إعلانات ووسائل تواصل (Meta Ads، Google Ads). |
+| PlaceCall | مكالمات لشركات أمريكية. |
+| Perplexity Computer | نقل dashboards إلى Perplexity. |
+
+### التداول: 6 متصلة، الوظيفة تحتاج 2 أو 3 (قرارك)
+
+| Connector | الوظيفة | التوصية |
+|---|---|---|
+| Fivesocket MCP | MT5: حساب، صفقات، تنفيذ، backtest (25 أداة) | أبقِ (الوسيط) |
+| FiveSocket MT5 | نفس الشيء قراءة فقط (15 أداة، كلها موجودة في Fivesocket MCP) | احذف: نسخة مكررة |
+| Keel | backtest على Hyperliquid: crypto وأسهم ومؤشرات وسلع وFX | أبقِ واحداً من الاثنين |
+| TEXT TO QUANT | backtest بلغة طبيعية. خطتك الحالية تغطي crypto فقط (Binance spot). قرابة 180 أداة | التوصية: احذفه إن كنت تتداول FX أو ذهب أو مؤشرات |
+| Coinversa Pulse | تحليلات Hyperliquid (حيتان، تصفيات) | أبقِ فقط إن كنت تتداول على Hyperliquid |
+| Gemini | بورصة crypto (قراءة) | أبقِ فقط إن كان لك حساب Gemini |
+
+### أبقِ
+
+Gmail · Google Drive · Google Docs · Google Sheets · Google Calendar · Google Slides · YouTube Transcript (مصدر T3 لبحثك) + الوسيط والـ backtester من الجدول أعلاه.
+
+---
+
+## 5. كيف تحذف (لا أستطيع الحذف من هنا)
+
+هذه العناصر تأتي من حسابك على claude.ai وتُنسخ إلى كل جلسة عند بدايتها. حذف الملفات داخل هذه الحاوية مؤقت، وتعود في الجلسة التالية. لذلك الحذف من الإعدادات:
+
+1. **Connectors:** https://claude.ai/customize/connectors ← افتح كل connector في قائمة الحذف ← Disconnect أو Remove.
+2. **Skills الحساب:** claude.ai ← Customize ← Skills ← أطفئ كل skill في قائمة الحذف (القسم 2).
+3. **Plugins:** claude.ai ← Customize ← Plugins ← أزل الـ 20 في قائمة الحذف (القسم 1).
+   - `ListPlugins` أعاد قائمة فارغة لحسابك الشخصي، والـ manifest يقول إن الـ 24 مثبتة بتفضيل `available` من marketplaces. فإن لم تجد زر الإزالة في Customize فهي مفعّلة على مستوى المنظمة: افتحها من إعدادات المنظمة (Admin) إن كنت المالك.
+4. افتح جلسة جديدة بعد الحذف. القائمة تُبنى عند بداية الجلسة، والجلسة الحالية لن تتغير.
+
+**فحص النجاح:** في الجلسة الجديدة اطلب "كم skill محمّل؟". الهدف أقل من 50، ولا يظهر تحذير قص الأوصاف.
+
+## 6. بعد الفلتر: التثبيت (مؤجل حسب طلبك)
+
+من الـ 30 في الفيديو:
+
+- **موجود ويبقى (2):** Superpowers · Anthropic Skills.
+- **مغطّى في تفضيلاتك مجاناً (5)، لا تثبّته:** I Have ADHD (= BLUF، "ابدأ بالنتيجة") · Humanizer (= قائمة الكلمات الممنوعة) · Karpathy Skills و Ponytail (= "ponytail: أقصر طريق"، "أبسط حل"، "السبب الجذري") · Caveman (= "لا تمهيد ولا تكرار").
+- **المرشحون لصفك (تفكيك وبحث)، واحد كل أسبوع:**
+  1. Last 30 Days (`mvanhorn/last30days-skill`): بحث حي في Reddit وX وYouTube خلال آخر 30 يوماً = مصادر T3 عندك. تحذير: في الجلسات السحابية هذه المواقع محجوبة بالـ proxy، فيعمل على جهازك فقط.
+  2. Rea (`morluto/rea`) أو نسخته الخفيفة LeanRea (`aicodeking/leanrea`، 8 KB بلا MCP): تفكيك أي تطبيق = /teardown و/product.
+  3. Archify (`tt-a1i/archify`): يحوّل أي فكرة أو خطة إلى diagram = خريطة mermaid في قالبك.
+- **الباقي (21):** ليس صفك الآن. أبرز الأسباب: ECC وgstack وBMAD حزم ضخمة (عكس فكرة الفيديو)، Career Ops للبحث عن وظيفة، صف التصميم والفيديو لعمل UI وإنتاج فيديو لا تقوم به حالياً.
+
+## 7. المصادر
+
+| المصدر | النوع | التقييم | التاريخ |
+|---|---|---|---|
+| ملفات `/root/.claude/plugins/synced/*` و`manifest.json` في هذه الجلسة | T1 قياس مباشر | A1 | 2026-12-20 |
+| `ListConnectors` و`ListPlugins` (claude.ai) | T1 | A1 | 2026-12-20 |
+| رسائل فشل الاتصال للـ MCP servers في هذه الجلسة | T1 | A1 | 2026-12-20 |
+| الفيديو: 30 إطاراً كل ~2 ثانية، قراءة النص على الشاشة | T3 | B2 | رُفع 2026-12-20 |
+| GitHub Search API: مستودعات الـ 30 skill (النجوم وتاريخ آخر push) | T1 للوجود، T3 للجودة | B2 | 2026-12-20 |
+
+فجوات: لم يُفرَّغ صوت الفيديو (huggingface.co محجوب، فتعذّر تنزيل نموذج Whisper). المحتوى مأخوذ من النص على الشاشة فقط، وهو يغطي أسماء الـ 30 والرسالة الختامية.
