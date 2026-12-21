@@ -1,11 +1,11 @@
 # فلتر الـ Skills والـ Plugins والـ Connectors
 
-التاريخ: 2026-12-20 · المرجع: فيديو "Stop installing every Claude skill you see" (59 ثانية، 30 skill في 5 صفوف)
+التاريخ: 2026-12-20 (آخر تحديث: 2026-12-21) · المرجع: فيديو "Stop installing every Claude skill you see" (59 ثانية، 30 skill في 5 صفوف)
 
 ## BLUF
 
 - الحساب فيه **33 plugin = 290 skill و50 agent و73 command و122 MCP server**، إضافة إلى 25 skill حساب و31 connector. المجموع قرابة 337 skill، أي أكثر من ضعف مثال الفيديو (140).
-- القرار: **احذف 29 من 33 plugin** و**15 من 25 skill حساب** و**4 connectors متصلة** لا تخدم عملك، ثم اختر أدوات التداول. يبقى أقل من 50 skill.
+- القرار: **احذف 29 من 33 plugin** و**15 من 25 skill حساب** و**4 connectors متصلة** لا تخدم عملك، ثم أدوات التداول (حُسمت في القسم 4 بتاريخ 2026-12-21). يبقى أقل من 50 skill.
 - كلفة قائمة الـ plugin skills تنزل من ~39,500 token إلى ~870 token في كل جلسة [تقدير: عدد الأحرف ÷ 4]، أي انخفاض بنحو 98%.
 - الثقة: مرتفعة في القياس (من الملفات مباشرة). متوسطة في قرار الـ connectors الخاصة بالتداول لأنها تعتمد على الوسيط الذي تستخدمه فعلاً (موسومة "قرارك").
 
@@ -20,10 +20,13 @@
 | كلفة القائمة | ~39,500 token | ~26,900 token (-32%) | الهدف ~870 |
 | Skills الحساب | 25 | 20 | احذف 6: algorithmic-art · android-widget-builder · iphone-widget-builder · mcp-builder · artifact-emulator · import-memory (+4 مشروطة) |
 | Connectors بلا فائدة | 4 | 0 | تم |
-| FiveSocket | 2 | 2 (أُعيد ربط Fivesocket MCP) | أبقِ واحداً |
-| أداة backtest واحدة | Keel + TEXT TO QUANT | الاثنان | قرارك |
+| FiveSocket | 2 | 2، متطابقان الآن: نفس الـ 15 أداة، قراءة فقط | احذف Fivesocket MCP، وأبقِ FiveSocket MT5 |
+| TEXT TO QUANT | 1 | 2: ظهرت نسخة ثانية غير مكتملة (4b05b18e) | احذف 4b05b18e |
+| أداة backtest | Keel + TEXT TO QUANT | حُسم: المحرك الأساسي Python مجاني داخل repo `trading-lab` | Keel وTEXT TO QUANT اختياريان (القسم 4) |
 
 LMTY Skills (33 skill، ~6,950 token): أدوات ذكاء تنافسي لفرق تسويق المنتجات (battlecards، deal prep، win-loss). الـ server فشل في الاتصال. وحدتا /company و/powermap عندك تغطيان بحث الشركات. احذفه.
+
+QuanterLab: خادمه فشل في الاتصال من السحابة (ERR_PROXY_TUNNEL، 2026-12-21)، فلا يعمل في هذه الجلسات أصلاً. احذفه.
 
 ## لماذا هذا مهم: الدليل من هذه الجلسة نفسها
 
@@ -89,7 +92,7 @@ LMTY Skills (33 skill، ~6,950 token): أدوات ذكاء تنافسي لفرق
 | blackrock-advisor-center-plugin | 7 · 0 · 0 | 1 | 905 | منصة BlackRock للمستشارين. الـ server فشل. |
 | human-resources | 9 · 0 · 0 | 5 | 630 | توظيف ورواتب وتقييم موظفين. |
 | sp-global | 3 · 0 · 0 | 1 | 430 | يحتاج اشتراك S&P Capital IQ. |
-| quanterlab | 4 · 0 · 0 | 1 | 285 | backtest أسهم وwalk-forward. يطابق /quant لكنه backtester ثالث فوق Keel وTEXT TO QUANT. أبقه فقط إن اخترته بدلاً منهما. |
+| quanterlab | 4 · 0 · 0 | 1 | 285 | backtest أسهم وwalk-forward. خادمه فشل في الاتصال من السحابة (ERR_PROXY_TUNNEL، 2026-12-21)، ومختبر `trading-lab` يغطي walk-forward مجاناً. |
 | equibles | 1 · 0 · 0 | 1 | 243 | بيانات سوق تحتاج حساباً. مصادر البيانات عندك تكفي. |
 | ancestralfire | 1 · 0 · 0 | 1 | 177 | أنساب وشجرة العائلة. |
 
@@ -122,15 +125,17 @@ LMTY Skills (33 skill، ~6,950 token): أدوات ذكاء تنافسي لفرق
 | Debugging | superpowers:systematic-debugging · engineering:debug (2) |
 | الرواتب | small-business:payroll-prep · small-business:plan-payroll (2) |
 
-## 4. الـ Connectors (31): الأولوية للـ 4 المتصلة، ثم أدوات التداول
+## 4. الـ Connectors (32): الأولوية للـ 4 المتصلة، ثم أدوات التداول
 
-### غير متصلة أصلاً (14): تنظيف فقط، لا تؤثر على الأداء
+العدد 32 = الـ 31 الأصلية + نسخة ثانية من TEXT TO QUANT (4b05b18e) ظهرت في 2026-12-21.
 
-#memory · Alpha Vantage · Blackthorn Forge (فعاليات Salesforce) · Clio (قانون) · ElevenLabs · Notion · Quantconnect · Revolut X · Slack · TestChimp · Tradingmcp (يحتاج إعادة اتصال) · TradingView · Upwork · Webull
+### غير متصلة أصلاً (15): تنظيف فقط، لا تؤثر على الأداء
+
+#memory · Alpha Vantage · Blackthorn Forge (فعاليات Salesforce) · Clio (قانون) · ElevenLabs · Notion · Quantconnect · Revolut X · Slack · TestChimp · TEXT TO QUANT 4b05b18e (نسخة مكررة) · Tradingmcp (يحتاج إعادة اتصال) · TradingView · Upwork · Webull
 
 تصحيح: هذه لا تُحمَّل في الجلسة (`enabledInChat: false`)، فكلفتها على الـ context صفر. حذفها ترتيب للقائمة فقط، فلا أولوية له.
 
-### متصلة ولا تخدم عملك (4): احذف
+### متصلة ولا تخدم عملك (4): احذف (تم: الأربعة disconnected في 2026-12-21)
 
 | Connector | السبب |
 |---|---|
@@ -139,20 +144,26 @@ LMTY Skills (33 skill، ~6,950 token): أدوات ذكاء تنافسي لفرق
 | PlaceCall | مكالمات لشركات أمريكية. |
 | Perplexity Computer | نقل dashboards إلى Perplexity. |
 
-### التداول: 6 متصلة، الوظيفة تحتاج 2 أو 3 (قرارك)
+### التداول: القرار بعد خطة trading-lab (2026-12-21)
 
-| Connector | الوظيفة | التوصية |
-|---|---|---|
-| Fivesocket MCP | MT5: حساب، صفقات، تنفيذ، backtest (25 أداة) | أبقِ (الوسيط) |
-| FiveSocket MT5 | نفس الشيء قراءة فقط (15 أداة، كلها موجودة في Fivesocket MCP) | احذف: نسخة مكررة |
-| Keel | backtest على Hyperliquid: crypto وأسهم ومؤشرات وسلع وFX | أبقِ واحداً من الاثنين |
-| TEXT TO QUANT | backtest بلغة طبيعية. خطتك الحالية تغطي crypto فقط (Binance spot). قرابة 180 أداة | التوصية: احذفه إن كنت تتداول FX أو ذهب أو مؤشرات |
-| Coinversa Pulse | تحليلات Hyperliquid (حيتان، تصفيات) | أبقِ فقط إن كنت تتداول على Hyperliquid |
-| Gemini | بورصة crypto (قراءة) | أبقِ فقط إن كان لك حساب Gemini |
+الخطة: مختبر Python مجاني في repo خاص اسمه `trading-lab` (بيانات Dukascopy وBinance وYahoo المجانية، وbacktest بتكاليف حقيقية). لذلك لا يلزم connector جديد، ويكفي connector واحد للوسيط.
+
+| Connector | الحالة | الوظيفة | القرار |
+|---|---|---|---|
+| FiveSocket MT5 | متصل | MT5 قراءة فقط: الحساب، الصفقات، شموع M1 إلى D1، مواصفات الرمز، backtest لقواعد بسيطة (15 أداة) | **أبقِ**: بيانات الوسيط وتكاليفه، ومراقبة الـ EA لاحقاً بلا صلاحية تنفيذ |
+| Fivesocket MCP | متصل | نفس الـ 15 أداة حرفياً بعد إعادة ربطه | **احذف**: نسخة مكررة |
+| Keel | متصل | backtest وpaper على Hyperliquid: crypto وأسهم ومؤشرات وسلع وFX | اختياري: محرك مستقل ثانٍ للمقارنة |
+| TEXT TO QUANT | متصل | backtest بلغة طبيعية، 182 أداة بينها أوامر تنفيذ. خطتك تغطي crypto فقط (Binance spot) | اختياري: للكريبتو فقط |
+| TEXT TO QUANT 4b05b18e | غير مكتمل | نسخة ثانية من نفس الخدمة | **احذف** |
+| Coinversa Pulse | متصل | تحليلات Hyperliquid: خرائط التصفية والحيتان | اختياري: أقرب بيانات حقيقية لمفهوم "السيولة" في SMC، للكريبتو فقط |
+| Gemini | متصل | بورصة crypto (قراءة) | غير لازم: أرشيف Binance المجاني أعمق |
+| TradingView | غير مكتمل | الـ MCP الرسمي يحتاج خطة Essential أو أعلى | غير لازم مع الخطة المجانية |
+| Tradingmcp | يحتاج إعادة ربط | بلا وصف ولا مصدر معروف | لا تعِد ربطه قبل فحص مصدره |
+| Quantconnect | غير مكتمل | محرك backtest ثالث | لاحقاً عند الحاجة |
 
 ### أبقِ
 
-Gmail · Google Drive · Google Docs · Google Sheets · Google Calendar · Google Slides · YouTube Transcript (مصدر T3 لبحثك) + الوسيط والـ backtester من الجدول أعلاه.
+Gmail · Google Drive · Google Docs · Google Sheets · Google Calendar · Google Slides · YouTube Transcript (مصدر T3 لبحثك) · FiveSocket MT5، والاختياريات أعلاه إن استخدمتها.
 
 ---
 
@@ -160,10 +171,10 @@ Gmail · Google Drive · Google Docs · Google Sheets · Google Calendar · Goog
 
 هذه العناصر تأتي من حسابك على claude.ai وتُنسخ إلى كل جلسة عند بدايتها. حذف الملفات داخل هذه الحاوية مؤقت، وتعود في الجلسة التالية. لذلك الحذف من الإعدادات:
 
-1. **Connectors:** https://claude.ai/customize/connectors ← افتح كل connector في قائمة الحذف ← Disconnect أو Remove.
+1. **Connectors:** https://claude.ai/customize/connectors ← افتح كل connector في قائمة الحذف ← Disconnect أو Remove. المتبقي الآن: Fivesocket MCP وTEXT TO QUANT 4b05b18e.
 2. **Skills الحساب:** claude.ai ← Customize ← Skills ← أطفئ كل skill في قائمة الحذف (القسم 2).
-3. **Plugins:** claude.ai ← Customize ← Plugins ← أزل الـ 20 في قائمة الحذف (القسم 1).
-   - `ListPlugins` أعاد قائمة فارغة لحسابك الشخصي، والـ manifest يقول إن الـ 24 مثبتة بتفضيل `available` من marketplaces. فإن لم تجد زر الإزالة في Customize فهي مفعّلة على مستوى المنظمة: افتحها من إعدادات المنظمة (Admin) إن كنت المالك.
+3. **Plugins:** claude.ai ← Customize ← Plugins ← أزل الـ 12 المتبقية (جدول حالة التنفيذ).
+   - `ListPlugins` أعاد قائمة فارغة لحسابك الشخصي، والـ manifest يذكر 16 plugin كلها من `anthropic-plugin-directory` (2026-12-21). فإن لم تجد زر الإزالة في Customize فهي مفعّلة على مستوى المنظمة: افتحها من إعدادات المنظمة (Admin) إن كنت المالك.
 4. افتح جلسة جديدة بعد الحذف. القائمة تُبنى عند بداية الجلسة، والجلسة الحالية لن تتغير.
 
 **فحص النجاح:** في الجلسة الجديدة اطلب "كم skill محمّل؟". الهدف أقل من 50، ولا يظهر تحذير قص الأوصاف.
@@ -187,6 +198,7 @@ Gmail · Google Drive · Google Docs · Google Sheets · Google Calendar · Goog
 | ملفات `/root/.claude/plugins/synced/*` و`manifest.json` في هذه الجلسة | T1 قياس مباشر | A1 | 2026-12-20 |
 | `ListConnectors` و`ListPlugins` (claude.ai) | T1 | A1 | 2026-12-20 |
 | رسائل فشل الاتصال للـ MCP servers في هذه الجلسة | T1 | A1 | 2026-12-20 |
+| `ListConnectors`، وقائمة أدوات الجلسة، و`manifest.json`، ورسائل فشل الاتصال (إعادة الفحص) | T1 | A1 | 2026-12-21 |
 | الفيديو: 30 إطاراً كل ~2 ثانية، قراءة النص على الشاشة | T3 | B2 | رُفع 2026-12-20 |
 | GitHub Search API: مستودعات الـ 30 skill (النجوم وتاريخ آخر push) | T1 للوجود، T3 للجودة | B2 | 2026-12-20 |
 
