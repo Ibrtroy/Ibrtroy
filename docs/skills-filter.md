@@ -9,15 +9,21 @@
 - كلفة قائمة الـ plugin skills تنزل من ~39,500 token إلى ~870 token في كل جلسة [تقدير: عدد الأحرف ÷ 4]، أي انخفاض بنحو 98%.
 - الثقة: مرتفعة في القياس (من الملفات مباشرة). متوسطة في قرار الـ connectors الخاصة بالتداول لأنها تعتمد على الوسيط الذي تستخدمه فعلاً (موسومة "قرارك").
 
-## حالة التنفيذ (آخر فحص: 2026-12-20)
+## حالة التنفيذ (آخر فحص: 2026-12-21)
 
-| البند | المطلوب | المنفّذ | المتبقي |
+| البند | البداية | الآن | المتبقي |
 |---|---|---|---|
-| Plugins | احذف 29 | 0 | 29 |
-| Skills الحساب | احذف 15 | 0 | 15 |
-| Connectors متصلة بلا فائدة | 4 | 3 (MCPJam، PlaceCall، Windsor.ai) | Perplexity Computer |
-| FiveSocket المكرر | احذف MT5 (قراءة فقط)، أبقِ MCP (فيه تنفيذ) | العكس: فُصل Fivesocket MCP وبقي MT5 | صحيح إن أردت أن لا يستطيع Claude فتح صفقات. غير ذلك اعكسه. |
-| أداة backtest واحدة | Keel أو TEXT TO QUANT | لم يُحسم | قرارك |
+| Plugins | 33 | 16 (حُذف 18، وأُضيف LMTY Skills) | احذف 12: Agentic Council · Evermuse · LMTY Skills · Desktop Commander · Engineering · Ultronalyser · S&P Global · Transcribe.so · Specway · QuanterLab · Cowork Plugin Management · PPCD Method |
+| Skills من الـ plugins | 290 | 195 | الهدف 16 |
+| Agents | 50 | 40 | الهدف 0 |
+| MCP servers من الـ plugins | 122 | 17 | الهدف 1 |
+| كلفة القائمة | ~39,500 token | ~26,900 token (-32%) | الهدف ~870 |
+| Skills الحساب | 25 | 20 | احذف 6: algorithmic-art · android-widget-builder · iphone-widget-builder · mcp-builder · artifact-emulator · import-memory (+4 مشروطة) |
+| Connectors بلا فائدة | 4 | 0 | تم |
+| FiveSocket | 2 | 2 (أُعيد ربط Fivesocket MCP) | أبقِ واحداً |
+| أداة backtest واحدة | Keel + TEXT TO QUANT | الاثنان | قرارك |
+
+LMTY Skills (33 skill، ~6,950 token): أدوات ذكاء تنافسي لفرق تسويق المنتجات (battlecards، deal prep، win-loss). الـ server فشل في الاتصال. وحدتا /company و/powermap عندك تغطيان بحث الشركات. احذفه.
 
 ## لماذا هذا مهم: الدليل من هذه الجلسة نفسها
 
