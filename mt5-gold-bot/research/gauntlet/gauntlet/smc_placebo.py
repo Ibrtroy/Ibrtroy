@@ -18,6 +18,7 @@ from numba import njit
 
 from .market import Market
 from .orb import _one
+from .smc import ny_clock
 from .smc_parts import (FILTERS, PARAMS, TRIGGERS, Events, Frame, _structure, atr_sma, events, filter_flags,
                         frame, zones)
 
@@ -54,6 +55,31 @@ def outcomes(f: Frame, scale, slip, target=1.0, hold=HOLD):
     expresses today's dollar costs in that era's prices."""
     m = f.m
     return _outcomes(m.o, m.h, m.l, m.c, m.spr * scale, scale, f.first, f.atr, float(slip), float(target), hold)
+
+
+@njit(cache=True)
+def _exits(o, h, l, c, spr, scale, first, atr, slip, target, hold, k, side):
+    out = np.empty(len(k), np.int64)
+    r = np.zeros(13)
+    for x in range(len(k)):
+        j, d, s = first[k[x] + 1], side[x], slip * scale[first[k[x] + 1]]
+        price = o[j] + spr[j] + s if d > 0 else o[j] - s
+        _one(o, h, l, c, spr, d, j, price, price - d * atr[k[x]], target, s, first[k[x] + 1 + hold], False, r)
+        out[x] = int(r[3])
+    return out
+
+
+def exit_minutes(f: Frame, scale, slip, k, side, target=1.0, hold=HOLD):
+    """M1 bar in which the trade of each event ends (the same walk as `outcomes`)."""
+    m = f.m
+    return _exits(m.o, m.h, m.l, m.c, m.spr * scale, scale, f.first, f.atr, float(slip), float(target), hold, k, side)
+
+
+def nights(t_in, t_out):
+    """New York closes (17:00, when brokers charge swap) between entry and exit. Calendar nights:
+    a weekend counts three, as the triple charge on Wednesday does over a week."""
+    day = lambda t: (lambda c: c[1] + (c[0] >= 1020))(ny_clock(t))
+    return day(np.asarray(t_out, float)) - day(np.asarray(t_in, float))
 
 
 def usable(f: Frame, start, stop, gaps, hold=HOLD):
@@ -258,21 +284,26 @@ def measure(f: Frame, ok, scale, slip, seed=SEED, p=PARAMS, hold=HOLD, q=N_PLACE
             tw = np.where(have, R[row[:, None], np.maximum(twin, 0)], 0.0)
             r["net" + tag] = R[row, e.k][enough]
             r["placebo" + tag] = (tw.sum(1) / np.maximum(have.sum(1), 1))[enough]
-        out[name] = dict(k=e.k[enough], side=e.side[enough], week=week[e.k + 1][enough], year=yr[e.k + 1][enough],
-                         dropped=int((~enough).sum()), **r)
+        k, side = e.k[enough], e.side[enough]
+        j = f.first[k + 1]
+        out[name] = dict(k=k, side=side, week=week[k + 1], year=yr[k + 1], dropped=int((~enough).sum()),
+                         nights=nights(f.m.t[j], f.m.t[exit_minutes(f, scale, slip, k, side, 1.0, hold)]),
+                         net_usd=r["net"] * f.atr[k] / scale[j], **r)
     return out
 
 
 def study(m: Market, start=None, stop=None, gaps=(), scale=None, slip=0.05, tfs=(15, 60), draws=DRAWS,
-          seed=SEED, p=PARAMS) -> dict:
-    """All 18 tests on one market. Keys look like 'bos@M15' and 'trend@H1'."""
+          seed=SEED, p=PARAMS, filters=FILTERS, prior=None, server=False) -> dict:
+    """Every trigger and filter on each timeframe of one market. Keys look like 'bos@M15' and
+    'trend@H1'. `prior` holds the p-values of tests already spent on the same question: they stay
+    in the Holm correction. nights and *_usd describe the holding cost, swap is in no result."""
     scale = np.ones(len(m)) if scale is None else scale
     res = {}
     for tf in tfs:
-        f = frame(m, tf)
+        f = frame(m, tf, server=server)
         ok = usable(f, m.t[0] if start is None else start, m.t[-1] + 1 if stop is None else stop, gaps)
         ok &= np.isfinite(f.mid) & (f.trend != 0)                 # warm-up: the H4 filters must be known
-        tag = f"@{'H1' if tf == 60 else f'M{tf}'}"
+        tag = f"@H{tf // 60}" if tf % 60 == 0 else f"@M{tf}"
         rows = measure(f, ok, scale, slip, seed, p)
         pool = []
         for name in TRIGGERS:
@@ -282,19 +313,24 @@ def study(m: Market, start=None, stop=None, gaps=(), scale=None, slip=0.05, tfs=
             s.update(mean_placebo=float(r["placebo"].mean()), win=float((r["net"] > 0).mean()),
                      mean_net_2r=float(r["net2r"].mean()), diff_2r=float((r["net2r"] - r["placebo2r"]).mean()),
                      long_share=float((r["side"] > 0).mean()), dropped=r["dropped"],
+                     nights=float(r["nights"].mean()), mean_net_usd=float(r["net_usd"].mean()),
+                     swap_to_zero_usd=(float(r["net_usd"].sum() / max(r["nights"].sum(), 1))
+                                       if r["net_usd"].sum() > 0 else None),
                      by_year={int(y): [int((r["year"] == y).sum()), round(float(d[r["year"] == y].mean()), 4)]
                               for y in np.unique(r["year"])})
             res[name + tag] = s
             pool.append((r["k"], r["side"], d, r["net"], r["week"]))
         k, side, d, net, week = (np.concatenate(x) for x in zip(*pool))
-        for name, flag in filter_flags(f, k, side).items():
+        flags = filter_flags(f, k, side)
+        for name in filters:
+            flag = flags[name]
             known = np.isfinite(flag)
             s = _summary(d[known], flag[known], week[known], net[known], draws, seed)
             on = known & (flag == 1)
             s.update(share=float(on.sum() / known.sum()), excess_on=float(d[on].mean()),
                      excess_off=float(d[known & (flag == 0)].mean()))
             res[name + tag] = s
-    adj = holm({k: v["p"] for k, v in res.items()})
+    adj = holm({**{("prior", k): v for k, v in (prior or {}).items()}, **{k: v["p"] for k, v in res.items()}})
     for k, v in res.items():
         v["p_holm"] = adj[k]
         v["passed"] = bool(adj[k] < 0.05 and v["mean_net"] > 0)

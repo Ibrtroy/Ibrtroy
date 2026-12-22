@@ -1,6 +1,7 @@
 """The test of the test: run the whole 18-test study on simulated markets, where the truth is known.
 
 Usage: python runs/smc_parts/calibrate.py [log.jsonl]        (no market data is read)
+       python runs/smc_parts/calibrate.py h4                 200 driftless markets, the 8 tests on H4
 - 200 driftless ten-year markets: how often does the study find an edge that is not there?
 - 40 markets each with a small planted edge after M15 swing sweeps: how often is it found?
 Every finished market is appended to the log, so a stopped run continues where it was.
@@ -31,7 +32,35 @@ def one(job):
     return push, i, {k: [v["diff"], v["z"], v["p"], v["p_holm"], v["mean_net"], v["passed"], v["n"]] for k, v in res.items()}
 
 
-if __name__ == "__main__":
+def null_h4(i):
+    res = pb.study(pb.random_market(DAYS, seed=5000 + i), tfs=(240,), filters=("trend", "discount"), draws=DRAWS, seed=i)
+    return {k: [v["diff"], v["z"], v["p"], v["p_holm"], v["n"], v["passed"]] for k, v in res.items()}
+
+
+def main_h4(n=200):
+    with ProcessPoolExecutor(4) as ex:
+        rows = list(ex.map(null_h4, range(n)))
+    names = list(rows[0])
+    a = {k: np.array([r[k][:5] for r in rows], float) for k in names}
+    p26 = [26 * min(r[k][2] for k in names) for r in rows]          # the smallest of 26, 18 of them spent before
+    out = {"days": DAYS, "draws": DRAWS, "markets": n,
+           "family_error_holm_8": float(np.mean([min(r[k][3] for k in names) < 0.05 for r in rows])),
+           "family_error_first_step_of_26": float(np.mean(np.array(p26) < 0.05)),
+           "family_pass": float(np.mean([any(r[k][5] for k in names) for r in rows])),
+           "share_p_below_05": {k: float((a[k][:, 2] < 0.05).mean()) for k in names},
+           "mean_diff_r": {k: round(float(a[k][:, 0].mean()), 4) for k in names},
+           "se_of_mean_diff": {k: round(float(a[k][:, 0].std(ddof=1) / n ** 0.5), 4) for k in names},
+           "sd_diff_r": {k: round(float(a[k][:, 0].std(ddof=1)), 4) for k in names},
+           "mean_z": {k: round(float(a[k][:, 1].mean()), 3) for k in names},
+           "sd_z": {k: round(float(a[k][:, 1].std(ddof=1)), 3) for k in names},
+           "median_n": {k: int(np.median(a[k][:, 4])) for k in names}}
+    (HERE / "calibration_h4.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["h4"]:
+    main_h4()
+elif __name__ == "__main__":
     log = Path(sys.argv[1] if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "smc_calibration.jsonl")
     rows = [tuple(json.loads(x)) for x in log.read_text().splitlines()] if log.exists() else []
     done = {(p, i) for p, i, _ in rows}

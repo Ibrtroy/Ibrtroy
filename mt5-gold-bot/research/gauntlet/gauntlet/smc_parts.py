@@ -15,7 +15,7 @@ one timeframe; an event at bar k is known when bar k closes and is traded at the
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from numba import njit
@@ -28,6 +28,7 @@ TRIGGERS = ("sweep_swing", "sweep_level", "bos", "choch", "ob_touch", "fvg_touch
 FILTERS = ("trend", "discount", "killzone")
 PARAMS = {"n": 5, "sweep_atr": 0.15, "atr_len": 14, "ob_back": 20, "max_age": 100}
 KILL = ((120, 300), (420, 600))        # 02:00-05:00 and 07:00-10:00 New York
+NY_TO_SERVER = 7 * 3600                # broker time UTC+2, UTC+3 in the American summer
 
 
 # ------------------------------------------------------------------ bar-level rules
@@ -224,16 +225,19 @@ class Events:
     bot: np.ndarray
 
 
-def frame(m: Market, tf: int, h4_n: int = 2) -> Frame:
-    key = m.t.astype(np.int64) // (60 * tf)
+def frame(m: Market, tf: int, h4_n: int = 2, server: bool = False) -> Frame:
+    """Closed bars of one timeframe. `server` cuts candles and days on the clock most gold brokers
+    show (midnight = 17:00 New York) in place of UTC; Frame.t is then that clock."""
+    m1min, m1day, _ = ny_clock(m.t)
+    g = replace(m, t=(m1day * 86400 + m1min * 60 + NY_TO_SERVER).astype(float)) if server else m
+    key = g.t.astype(np.int64) // (60 * tf)
     first = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
     last = np.r_[first[1:], len(key)] - 1
-    b = resample(m, tf)
+    b = resample(g, tf)
     close_t = b.t + 60.0 * tf
-    nymin, _, _ = ny_clock(close_t)
-    m1min, m1day, _ = ny_clock(m.t)
-    levels = _daily_levels(m, m1min, m1day)[:4, first]
-    b4 = resample(m, 240)
+    nymin = ((close_t - NY_TO_SERVER) % 86400 // 60).astype(np.int64) if server else ny_clock(close_t)[0]
+    levels = _daily_levels(g, m1min, m1day)[:4, first]
+    b4 = resample(g, 240)
     tr, sh, sl = h4_state(b4.h, b4.l, b4.c, h4_n)
     ix = np.searchsorted(b4.t + 14400.0, close_t, side="right") - 1
     ok, ix = ix >= 0, np.maximum(ix, 0)

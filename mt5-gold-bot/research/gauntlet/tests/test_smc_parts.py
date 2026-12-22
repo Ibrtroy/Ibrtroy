@@ -275,14 +275,46 @@ def test_trend_and_midpoint_come_from_the_last_closed_h4_bar(mkt):
 
 @pytest.mark.parametrize("tf", [15, 60])
 def test_events_do_not_peek(mkt, tf):
-    k0 = 40_000
-    f1 = sp.frame(mkt, tf)
+    no_peek(mkt, tf, 40_000)
+
+
+@pytest.mark.parametrize("server", [False, True])
+def test_h4_events_do_not_peek(server):
+    from gauntlet.smc_placebo import random_market
+    no_peek(random_market(1200, seed=4), 240, 1_000_000, server=server)
+
+
+def test_broker_candles_open_at_the_new_york_close_in_winter_and_summer():
+    n = 14 * 1440                                              # the clocks change on 2015-03-08
+    t = ts("2015-03-02 00:00") + 60.0 * np.arange(n)
+    x = 100 + np.cumsum(np.random.default_rng(2).normal(0, 0.05, n))
+    m = Market("T", t, x, x + 0.1, x - 0.1, x, np.full(n, 0.1), 100.0)
+    f = sp.frame(m, 240, server=True)
+    opens = m.t[f.first[1:]]
+    hour, winter = (opens % 86400 // 3600).astype(int), opens < ts("2015-03-08 07:00")
+    assert set(hour[winter]) == {22, 2, 6, 10, 14, 18} and set(hour[~winter]) == {21, 1, 5, 9, 13, 17}
+    assert set(f.nymin.tolist()) == {60, 300, 540, 780, 1020, 1260}
+    for k in (12, 30, 60):                                     # 4, 7 and 12 March
+        a, b = f.first[k], f.last[k] + 1
+        assert f.h[k] == m.h[a:b].max() and f.l[k] == m.l[a:b].min() and f.o[k] == m.o[a] and f.c[k] == m.c[b - 1]
+        day = m.t[a:b]                                         # yesterday = the last full New York close to close
+        assert f.levels[2, k] == m.h[(m.t >= day_open(day[0]) - 86400) & (m.t < day_open(day[0]))].max()
+
+
+def day_open(t):
+    """17:00 New York at or before t, away from the day the clocks change."""
+    off = 22 if t < ts("2015-03-08 07:00") else 21
+    return (t - off * 3600) // 86400 * 86400 + off * 3600
+
+
+def no_peek(mkt, tf, k0, **kw):
+    f1 = sp.frame(mkt, tf, **kw)
     r = np.random.default_rng(9)
     o, h, l, c = (x.copy() for x in (mkt.o, mkt.h, mkt.l, mkt.c))
     shock = np.cumsum(r.normal(0, 2, len(c) - k0))
     for a in (o, h, l, c):
         a[k0:] += shock
-    f2 = sp.frame(mkt.with_prices(o, h, l, c), tf)
+    f2 = sp.frame(mkt.with_prices(o, h, l, c), tf, **kw)
     kb = int(np.searchsorted(f1.last, k0))                     # first bar touched by the change
     e1, e2 = sp.events(f1), sp.events(f2)
     assert set(e1) == set(sp.TRIGGERS)

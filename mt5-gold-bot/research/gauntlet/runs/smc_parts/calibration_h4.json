@@ -1,0 +1,78 @@
+{
+ "days": 3652,
+ "draws": 4000,
+ "markets": 200,
+ "family_error_holm_8": 0.05,
+ "family_error_first_step_of_26": 0.015,
+ "family_pass": 0.05,
+ "share_p_below_05": {
+  "sweep_swing@H4": 0.045,
+  "sweep_level@H4": 0.04,
+  "bos@H4": 0.055,
+  "choch@H4": 0.055,
+  "ob_touch@H4": 0.03,
+  "fvg_touch@H4": 0.1,
+  "trend@H4": 0.05,
+  "discount@H4": 0.035
+ },
+ "mean_diff_r": {
+  "sweep_swing@H4": 0.0065,
+  "sweep_level@H4": -0.0007,
+  "bos@H4": 0.0016,
+  "choch@H4": 0.0071,
+  "ob_touch@H4": -0.0105,
+  "fvg_touch@H4": 0.0013,
+  "trend@H4": 0.0018,
+  "discount@H4": -0.001
+ },
+ "se_of_mean_diff": {
+  "sweep_swing@H4": 0.0039,
+  "sweep_level@H4": 0.0016,
+  "bos@H4": 0.0045,
+  "choch@H4": 0.004,
+  "ob_touch@H4": 0.0033,
+  "fvg_touch@H4": 0.0017,
+  "trend@H4": 0.0026,
+  "discount@H4": 0.0026
+ },
+ "sd_diff_r": {
+  "sweep_swing@H4": 0.0558,
+  "sweep_level@H4": 0.0226,
+  "bos@H4": 0.0638,
+  "choch@H4": 0.0569,
+  "ob_touch@H4": 0.0473,
+  "fvg_touch@H4": 0.0241,
+  "trend@H4": 0.0361,
+  "discount@H4": 0.0368
+ },
+ "mean_z": {
+  "sweep_swing@H4": 0.112,
+  "sweep_level@H4": -0.033,
+  "bos@H4": 0.023,
+  "choch@H4": 0.113,
+  "ob_touch@H4": -0.219,
+  "fvg_touch@H4": 0.06,
+  "trend@H4": 0.045,
+  "discount@H4": -0.028
+ },
+ "sd_z": {
+  "sweep_swing@H4": 0.981,
+  "sweep_level@H4": 1.003,
+  "bos@H4": 1.059,
+  "choch@H4": 0.939,
+  "ob_touch@H4": 0.965,
+  "fvg_touch@H4": 1.15,
+  "trend@H4": 0.938,
+  "discount@H4": 1.001
+ },
+ "median_n": {
+  "sweep_swing@H4": 328,
+  "sweep_level@H4": 1918,
+  "bos@H4": 287,
+  "choch@H4": 286,
+  "ob_touch@H4": 436,
+  "fvg_touch@H4": 2146,
+  "trend@H4": 3246,
+  "discount@H4": 2496
+ }
+}

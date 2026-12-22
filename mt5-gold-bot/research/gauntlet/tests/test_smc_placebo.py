@@ -1,5 +1,6 @@
 """The placebo study: the measured trade, the matching, the statistics, and the test of the test."""
 import datetime as dt
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pytest
@@ -74,6 +75,23 @@ def test_a_farther_target_is_a_separate_measure():
     assert run_outcomes(m, target=2.0)[0, 20] == pytest.approx(-0.14)
     m.h[21 * 15 + 41] = 102.2
     assert run_outcomes(m, target=2.0)[0, 20] == pytest.approx(2.0)
+
+
+def test_exit_minute_of_the_measured_trade():
+    m = tape()
+    f = sp.frame(m, 15)
+    k, side = np.array([20, 20]), np.array([1, -1])
+    assert pb.exit_minutes(f, np.ones(len(m)), 0.02, k, side).tolist() == [45 * 15, 45 * 15]      # 24 bars later
+    m.h[21 * 15 + 40] = 101.2                                  # the long target and the short stop
+    assert pb.exit_minutes(f, np.ones(len(m)), 0.02, k, side).tolist() == [21 * 15 + 40, 21 * 15 + 40]
+
+
+def test_nights_are_new_york_closes_passed():
+    ny = lambda s: dt.datetime.fromisoformat(s).replace(tzinfo=ZoneInfo("America/New_York")).timestamp()
+    rows = [("2015-03-02 16:59", "2015-03-02 17:01", 1), ("2015-03-02 17:01", "2015-03-03 16:59", 0),
+            ("2015-03-04 10:00", "2015-03-06 10:00", 2), ("2015-03-06 10:00", "2015-03-09 10:00", 3)]
+    a, b, n = zip(*rows)
+    assert pb.nights(np.array([ny(x) for x in a]), np.array([ny(x) for x in b])).tolist() == list(n)
 
 
 # ------------------------------------------------------------------ which bars may be used
@@ -191,3 +209,46 @@ def test_a_planted_edge_is_found_and_named():
     assert hit["passed"] and hit["p_holm"] < 0.01 and hit["diff"] > 0.15
     best = max((k for k in res if k.split("@")[0] in sp.TRIGGERS), key=lambda k: res[k]["z"])
     assert best == "sweep_swing@M15"
+
+
+# ------------------------------------------------------------------ H4, and the correction over everything tried
+
+@pytest.fixture(scope="module")
+def long_walk():
+    return pb.random_market(1500, seed=3)
+
+
+def test_h4_study_has_its_own_names_and_only_the_asked_filters(long_walk):
+    res = pb.study(long_walk, tfs=(240,), filters=("trend", "discount"), draws=2000, seed=1)
+    assert set(res) == {f"{n}@H4" for n in (*sp.TRIGGERS, "trend", "discount")}
+    assert not any(v["passed"] for v in res.values())          # no edge in a random walk
+    for name in sp.TRIGGERS:
+        r = res[f"{name}@H4"]
+        assert r["n"] > 20 and 0 < r["nights"] < 6
+        assert (r["swap_to_zero_usd"] is None) == (r["mean_net_usd"] <= 0)
+
+
+def test_earlier_tests_stay_in_the_correction():
+    m = pb.random_market(500, seed=11, push=0.10)
+    kw = dict(tfs=(15,), filters=("trend",), draws=1000, seed=1)
+    prior = {f"old{i}": 0.5 for i in range(17)} | {"old17": 1e-6}
+    alone, res = pb.study(m, **kw), pb.study(m, prior=prior, **kw)
+    assert set(res) == set(alone) == {f"{n}@M15" for n in (*sp.TRIGGERS, "trend")}
+    both = pb.holm({**prior, **{k: v["p"] for k, v in alone.items()}})
+    assert {k: v["p_holm"] for k, v in res.items()} == {k: both[k] for k in res}
+    assert res["sweep_swing@M15"]["p_holm"] > alone["sweep_swing@M15"]["p_holm"]
+
+
+def test_the_composite_keeps_its_timeframe_and_counts_every_test_spent():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runs" / "smc_parts"))
+    import run_parts as rp
+    row = lambda p, d, ok: {"p": p, "diff": d, "passed": ok}
+    res = {"fvg_touch@H4": row(1e-4, 0.05, True), "bos@H4": row(1e-4, 0.09, True), "choch@H4": row(1e-5, 0.2, False),
+           "trend@H4": row(1e-3, 0.04, True), "discount@H4": row(0.4, 0.01, False)}
+    x = rp.x_spec(res, extra_trials=26)
+    assert x["trigger"] == "bos" and x["tf"] == 240 and x["filters"] == ["trend"] and x["extra_trials"] == 26
+    assert rp.x_spec({k.replace("H4", "H1"): v for k, v in res.items()})["tf"] == 60
+    assert rp.x_spec({k.replace("H4", "M15"): v for k, v in res.items()})["tf"] == 15
+    assert rp.x_spec({k: {**v, "passed": k.startswith("trend")} for k, v in res.items()}) is None

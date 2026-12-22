@@ -1,0 +1,53 @@
+{
+ "name": "smc_parts_h4_v1",
+ "created_utc": "2026-12-22T09:29:38+00:00",
+ "status": "written before any outcome on H4 was measured. Known beforehand: how many events each rule gives on gold 2010-2019 and what they cost, never how they ended.",
+ "extends": "specs/smc_parts_v1.json (M15 and H1). Everything not named here is the same code with the same numbers.",
+ "question": "Does a building block of SMC carry information on H4, the timeframe the videos say decides?",
+ "why": "Kasper reads the trend on H4 and daily and draws the order block on H4 and H1. The first study used H4 for the trend and the range only, so the claim itself was never measured.",
+ "data": {
+  "symbol": "XAUUSD M1 bid and ask, Dukascopy",
+  "selection": "2010-01-01 to 2020-01-01",
+  "confirmation": "2020-01-01 to 2024-01-01, once, only if a part passes here and after runs/smc_parts/selection_h4.json is committed. These years were already used once for the 18 tests of the first study.",
+  "sealed": "2024-2026 is not opened",
+  "timeframe": "H4, candles cut at 00, 04, 08, 12, 16 and 20 UTC",
+  "excluded": "same stress windows as the first study"
+ },
+ "rules": "same definitions counted in H4 bars: a swing is known 20 hours after its extreme, a zone waits up to 100 bars, the last opposite candle is looked for in the 20 bars before the break",
+ "filters": {
+  "trend": "H4 structure with 2 bars each side, as before; the events themselves use 5 bars each side",
+  "discount": "side of the middle of the last confirmed H4 swing range, as before",
+  "killzone": "left out: a 4-hour candle is longer than either window"
+ },
+ "trade": "same: next M1 open after the event bar, stop 1 ATR of H4, target 1 ATR, flat after 24 bars (4 days), stop first inside a minute, slip 0.05, spread of the time expressed in today's dollars",
+ "swap": "not modelled. For every part we print the nights held (17:00 New York passed, weekends counted as three) and the swap per night that would erase the result.",
+ "tests": "8 = 6 triggers + 2 filters. One-sided weekly block bootstrap, 10,000 draws, Holm over 26: the 18 p-values of runs/smc_parts/selection.json stay in the correction.",
+ "pass_rule": "same: difference above zero with Holm p < 0.05, and the mean net R above zero",
+ "power": {
+  "smallest_difference_found_with_80_percent_power_in_R": {
+   "sweep_swing": 0.21,
+   "sweep_level": 0.08,
+   "bos": 0.24,
+   "choch": 0.21,
+   "ob_touch": 0.18,
+   "fvg_touch": 0.09,
+   "trend": 0.13,
+   "discount": 0.14
+  },
+  "how": "3.73 x the spread of the difference over 200 simulated markets (2.89 for p 0.05/26, plus 0.84)",
+  "reading": "a failure of fvg_touch or sweep_level speaks against an effect of that size; a failure of the other six leaves the question open"
+ },
+ "smc_x_rule": "same rule on this timeframe, extra_trials 26, all gates G0 to G12. No trigger passes: no SMC-X.",
+ "descriptive_only": [
+  "the same 8 rules on H4 candles cut at 17:00 New York, the clock most gold brokers show; it cannot select anything",
+  "historical costs without scaling",
+  "nights held and the swap that erases the result"
+ ],
+ "test_of_the_test": {
+  "file": "runs/smc_parts/calibration_h4.json (python runs/smc_parts/calibrate.py h4), simulated markets only, before any market-data run",
+  "no_edge": "200 driftless ten-year markets: a false finding after Holm over the 8 in 5.0% of them (target 5%), and in 1.5% at the first step of the 26 used here",
+  "bias": "mean difference without an edge between -0.0105R (ob_touch, 3 standard errors, against the block) and +0.0071R (choch)"
+ },
+ "seen_before_registration": "On 2026-12-22, after the design was fixed in the approved plan and before this file was written, I read the public notes of scottfrancis90/scottx-trading-research. Its finding 132 reports no edge for a different order block rule on gold H4 (all touches within 0.05R of random entries), finding 133 a fragile hint for blocks that formed with a sweep. No rule or number here was changed because of it.",
+ "expectation_before_the_run": "[analysis] no part passes; under 5% that this ends in a bot that passes every gate"
+}
