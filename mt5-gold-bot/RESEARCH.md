@@ -32,7 +32,7 @@
 | تداول ومراقبة | ariadng/metatrader-mcp-server | 882 | MIT | Windows | الأكثر استخداماً. للمراقبة والأوامر اليدوية من Claude |
 | تداول | Qoyyuum/mcp-metatrader5-server | 253 | بلا رخصة | Windows | بديل |
 | بحث وتحليل | emerzon/mtdata-mcp | 26 | MIT | Windows | 80+ أداة: forecasting، regimes، patterns |
-| **متصل الآن** | FiveSocket MCP | - | - | سحابي | حساب `demo` قراءة فقط: شموع XAUUSD من الوسيط + `run_backtest` |
+| **متصل الآن** | FiveSocket MCP | - | - | سحابي | حساب `demo` قراءة فقط. **السعر مولّد، ما سعر سوق** (قياس 2026-12-22: ارتباط −0.09 مع الذهب الحقيقي)، فلا يُعتمد لا للسعر ولا للتكلفة ولا للـ backtest |
 
 ## 3. Skills و plugins لـ Claude Code
 
@@ -63,7 +63,7 @@
         ├── تطوير واختبار:  mt5-quant (هنا في السحابة عبر Wine)  أو  MCP الرسمي metaeditor (على الـ VPS)
         │        compile → Strategy Tester (every tick, real ticks) → تحليل → تعديل
         │
-        ├── بيانات وفحص سريع: FiveSocket (متصل، قراءة فقط)
+        ├── بيانات: Dukascopy M1 bid/ask عبر `research/gauntlet` (FiveSocket demo سعرو مولّد)
         │
         └── تشغيل حي: Windows VPS + MT5 + EA  ← المراقبة: MCP الرسمي terminal أو ariadng (demo أولاً)
 ```

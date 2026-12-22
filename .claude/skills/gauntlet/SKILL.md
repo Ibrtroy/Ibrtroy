@@ -11,8 +11,9 @@ Folder: `mt5-gold-bot/research/gauntlet`. Python: `trading-bots/.venv/bin/python
    max_orders <= 5, fixed lot, basket stop, daily lock. No martingale. Save it under `ideas/`.
 2. **Data**: `python -m gauntlet zones` shows what is cached. Missing data: `python -m gauntlet.fetch`
    (Dukascopy, throttled, resumable; log in `data/fetch.log`).
-3. **Parity**: pull the last 1000 H1 bars with FiveSocket `get_candles` (read only), save to
-   `data/fivesocket_h1.json`, run `python -m gauntlet parity --broker data/fivesocket_h1.json`.
+3. **Parity**: compare with H1 bars exported from the user's own MT5 (a JSON list of `openTime`, `close`, `spread`):
+   `python -m gauntlet parity --broker data/broker_h1.json`. The FiveSocket demo is NOT a price or cost reference:
+   its feed is generated (`runs/fivesocket/feed_check.json`, 2026-12-22). No real broker feed: say so and go on.
 4. **Gates**: `python -m gauntlet run --spec ideas/<file>.json` (both accounts). Read `runs/<id>/report.md`.
 5. **Evolve** (optional): `python -m gauntlet evolve --budget 300`. Then run the `strategy-doctor` agent.
 6. **Audit**: run the `overfit-auditor` agent. A VETO stops here.

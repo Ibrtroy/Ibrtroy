@@ -1,0 +1,33 @@
+{
+ "hours_in_both": 114,
+ "correlation_of_hourly_moves": -0.089,
+ "noise_band_95": 0.184,
+ "same_direction": 0.535,
+ "correlation_of_hourly_ranges": 0.044,
+ "week_change_usd": {
+  "demo": 59.4,
+  "real": -80.4
+ },
+ "largest_real_hour": {
+  "utc": "2026-12-15T13:00:00+00:00",
+  "real": -30.58,
+  "demo": 4.25
+ },
+ "last_close_usd": {
+  "demo": 4005.35,
+  "real": 3657.09
+ },
+ "opens_exactly_on_the_previous_close": {
+  "demo": 0.965,
+  "real": 0.363
+ },
+ "demo_spread_points": [
+  22.0
+ ],
+ "demo_quotes_while_the_market_is_shut": [
+  "Mon 22:00",
+  "Tue 22:00",
+  "Wed 22:00",
+  "Thu 22:00"
+ ]
+}

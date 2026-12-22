@@ -39,13 +39,15 @@ holdout, then G13 MT5 parity and G14 portfolio judge. Thresholds: `THRESH` in `g
 1. The pasted spec assumed Windows 11 + local MT5. The user's laptop is in repair and MT5 does not run in this
    Linux cloud session, so research runs in Python here and MT5 Strategy Tester runs later on a Windows VPS.
 2. The MT5 MCP servers it suggested (ariadng, Qoyyuum, Cloudmeru) need a running Windows MT5; not usable here.
-   FiveSocket (read only) is used for broker parity.
+   FiveSocket (read only) is used for broker parity. Withdrawn on 2026-12-22: the demo feed is generated, not the
+   gold market (`runs/fivesocket/feed_check.json`). Parity needs bars from a real broker account.
 3. The suggested skills (vectorbt-backtesting-skills, claude-trading-skills) were not verified and were not
    installed.
 4. M1 history comes from Dukascopy (BID + ASK per minute, so the spread is real per bar), not from an MCP that
    returns 1,000 bars per call.
 5. Grid step and TP are expressed in ATR units instead of fixed points: gold moved from ~1,060$ (2016) to
-   ~4,000$ (2026), so fixed points would mean a different strategy in each year.
+   ~3,680$ (December 2026, Dukascopy; the 4,000$ first written here came from the demo feed), so fixed points
+   would mean a different strategy in each year.
 6. News blackout: only NFP (first Friday rule) is computed, plus a volatility-spike proxy. CPI and FOMC need an
    official calendar file; that gap is open and listed in the README.
 7. Account $500 feasibility [analysis]: 0.01 lot = 1 oz, so 4 orders = 4$ per 1$ move; a 2% stop is 10$, i.e.
