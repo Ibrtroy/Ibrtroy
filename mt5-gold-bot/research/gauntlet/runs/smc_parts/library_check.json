@@ -1,0 +1,99 @@
+{
+ "gold_2017_15min": {
+  "bars": 23528,
+  "gaps": {
+   "mine": 4594,
+   "library": 4594,
+   "identical": true
+  },
+  "breaks": {
+   "library": 1121,
+   "mine": 855,
+   "library_breaks_by_reason": {
+    "library pivot looks back 4 bars, mine 5": 70,
+    "same bar and side": 709,
+    "a sweep had used the level up": 311,
+    "a newer swing had replaced the level": 26,
+    "close exactly on the level, a break only after the library's 32-bit rounding": 5
+   },
+   "only_mine": 146
+  },
+  "bos_or_choch_name": {
+   "same": 460,
+   "different": 248
+  },
+  "label_written_bars_before_the_break": {
+   "median": 12.0,
+   "max": 49
+  },
+  "pattern_complete_bars_after_the_break": {
+   "median": 8.0,
+   "max": 48,
+   "share_not_known_at_the_break": 0.967885816235504
+  }
+ },
+ "gold_2017_60min": {
+  "bars": 5885,
+  "gaps": {
+   "mine": 1078,
+   "library": 1078,
+   "identical": true
+  },
+  "breaks": {
+   "library": 265,
+   "mine": 214,
+   "library_breaks_by_reason": {
+    "same bar and side": 169,
+    "a sweep had used the level up": 70,
+    "library pivot looks back 4 bars, mine 5": 21,
+    "a newer swing had replaced the level": 5
+   },
+   "only_mine": 45
+  },
+  "bos_or_choch_name": {
+   "same": 98,
+   "different": 71
+  },
+  "label_written_bars_before_the_break": {
+   "median": 12.0,
+   "max": 43
+  },
+  "pattern_complete_bars_after_the_break": {
+   "median": 9.0,
+   "max": 45,
+   "share_not_known_at_the_break": 0.9735849056603774
+  }
+ },
+ "simulated_15min": {
+  "bars": 27456,
+  "gaps": {
+   "mine": 4677,
+   "library": 4677,
+   "identical": true
+  },
+  "breaks": {
+   "library": 1182,
+   "mine": 894,
+   "library_breaks_by_reason": {
+    "a sweep had used the level up": 357,
+    "same bar and side": 760,
+    "a newer swing had replaced the level": 29,
+    "library pivot looks back 4 bars, mine 5": 36
+   },
+   "only_mine": 134
+  },
+  "bos_or_choch_name": {
+   "same": 486,
+   "different": 274
+  },
+  "label_written_bars_before_the_break": {
+   "median": 12.0,
+   "max": 61
+  },
+  "pattern_complete_bars_after_the_break": {
+   "median": 9.0,
+   "max": 50,
+   "share_not_known_at_the_break": 0.9686971235194586
+  }
+ }
+}

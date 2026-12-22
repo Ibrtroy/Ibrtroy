@@ -61,7 +61,8 @@ def note(ax, i, y, text, up, size=8):
     """Small label with a pointer, above or below a bar."""
     h = ax.get_ylim()[1] - ax.get_ylim()[0]
     ax.annotate(text, (i, y), (i, y + (0.13 if up else -0.13) * h), ha="center", va="bottom" if up else "top",
-                fontsize=size, color=INK, arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.9, shrinkA=0, shrinkB=2), zorder=8)
+                fontsize=size, color=INK, bbox=dict(facecolor="white", edgecolor="none", pad=1.2, alpha=0.85),
+                arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.9, shrinkA=0, shrinkB=2), zorder=8)
 
 
 def trade(ax, f, k, side):
@@ -146,17 +147,18 @@ def filter_panel(ax, f, k):
     ax.set_title(f"{when(f.t[k], '%d %B %Y %H:%M')} UTC, green bands = kill zones", loc="left", fontsize=9, color=INK, pad=4)
 
 
-def sheet(f, name, out, seed=20261222):
+def sheet(f, name, out, seed=20261222, since=0.0):
+    """`since`: first event time. The bars before it only warm the rules up."""
     st = sp.structure(f.o, f.h, f.l, f.c, f.atr, sp.PARAMS["n"], sp.PARAMS["sweep_atr"], sp.PARAMS["ob_back"])
     rng = np.random.default_rng(seed)
     fig, axes = plt.subplots(3, 1, figsize=(11, 11.4), dpi=170)
     if name == "filters":
-        pick = np.sort(rng.choice(np.flatnonzero(np.isfinite(f.mid) & (np.arange(len(f)) > 300) & (np.arange(len(f)) < len(f) - 40)), 3, replace=False))
+        pick = np.sort(rng.choice(np.flatnonzero(np.isfinite(f.mid) & (np.arange(len(f)) > 300) & (np.arange(len(f)) < len(f) - 40) & (f.t >= since)), 3, replace=False))
         for ax, k in zip(axes, pick):
             filter_panel(ax, f, int(k))
     else:
         ev = sp.events(f)[name]
-        ok = np.flatnonzero((ev.k > 300) & (ev.k < len(f) - 40) & np.isfinite(f.atr[ev.k]) & (ev.k - np.maximum(ev.kc, ev.k - 45) <= 45))
+        ok = np.flatnonzero((ev.k > 300) & (ev.k < len(f) - 40) & (f.t[ev.k] >= since) & np.isfinite(f.atr[ev.k]) & (ev.k - np.maximum(ev.kc, ev.k - 45) <= 45))
         for ax, i in zip(axes, np.sort(rng.choice(ok, 3, replace=False))):
             panel(ax, f, st, name, ev, int(i))
     title, rule = TITLES[name]
@@ -183,4 +185,4 @@ if __name__ == "__main__":
     out.mkdir(exist_ok=True)
     fr = sp.frame(load("XAUUSD").between("2018-12-01", "2020-01-01"), 15)
     for key in TITLES:
-        print(sheet(fr, key, out))
+        print(sheet(fr, key, out, since=dt.datetime(2019, 1, 1, tzinfo=dt.timezone.utc).timestamp()))
