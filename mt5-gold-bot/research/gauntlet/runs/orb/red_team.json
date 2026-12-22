@@ -1,0 +1,94 @@
+{
+ "status": "post hoc, describes the registered result and cannot change it",
+ "trades": 2101,
+ "mean_r": 0.08073436075680626,
+ "sd_r": 1.6087657064785648,
+ "t": 2.300269055878323,
+ "before_costs_r": 0.11571158858003884,
+ "mean_cost_r": 0.033069223010497,
+ "costs_that_erase_it": 3.6,
+ "median_round_trip_cost_points": 2.214000000001761,
+ "round_trip_points_that_erase_it": 7.973859375006342,
+ "long_r": 0.12813373631097932,
+ "short_r": 0.028348076952945663,
+ "without_best_20_days_r": 0.05267798748200383,
+ "without_2022_r": 0.06252584924816088,
+ "deflated_sharpe_by_trials": {
+  "1": 0.991,
+  "5": 0.872,
+  "13": 0.73,
+  "33": 0.576
+ },
+ "trades_per_year": 247.1764705882353,
+ "r_per_year": 19.955634347064702,
+ "max_drawdown_r": 36.51067488006947,
+ "bootstrap_drawdown_r_p95": 69.38952248742972,
+ "longest_under_water_trades": 302,
+ "longest_under_water_from_to": [
+  "2020-10-12",
+  "2021-12-27"
+ ],
+ "one_year": {
+  "positive": 0.797,
+  "p05_p50_p95": [
+   -18.1,
+   19.8,
+   59.0
+  ]
+ },
+ "three_months": {
+  "positive": 0.6677,
+  "p05_p50_p95": [
+   -13.6,
+   4.9,
+   24.7
+  ]
+ },
+ "trades_to_prove_it_forward": 2455.9546808335476,
+ "index_and_spread_by_year": {
+  "2016": {
+   "index_median": 4541.8225,
+   "spread_median_points_0935_1030": 1.02
+  },
+  "2017": {
+   "index_median": 5792.669,
+   "spread_median_points_0935_1030": 1.06
+  },
+  "2018": {
+   "index_median": 6958.0650000000005,
+   "spread_median_points_0935_1030": 1.07
+  },
+  "2019": {
+   "index_median": 7674.36,
+   "spread_median_points_0935_1030": 1.07
+  },
+  "2020": {
+   "index_median": 10478.01,
+   "spread_median_points_0935_1030": 1.44
+  },
+  "2021": {
+   "index_median": 14538.389,
+   "spread_median_points_0935_1030": 1.44
+  },
+  "2022": {
+   "index_median": 12442.759,
+   "spread_median_points_0935_1030": 1.44
+  },
+  "2023": {
+   "index_median": 14679.077,
+   "spread_median_points_0935_1030": 1.45
+  },
+  "2024": {
+   "index_median": 19023.097,
+   "spread_median_points_0935_1030": 1.46
+  },
+  "2025": {
+   "index_median": 22614.125500000002,
+   "spread_median_points_0935_1030": 1.4
+  },
+  "2026": {
+   "index_median": 28331.5085,
+   "spread_median_points_0935_1030": 1.04
+  }
+ }
+}
