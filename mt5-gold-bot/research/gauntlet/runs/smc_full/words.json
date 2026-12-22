@@ -1,0 +1,51 @@
+{
+ "registered": [
+  "ab374c2 2026-12-22T11:15:57+00:00",
+  "374b6a9 2026-12-22T11:38:10+00:00"
+ ],
+ "a": {
+  "trades": 169,
+  "read": 169,
+  "false_sentences": {}
+ },
+ "b": {
+  "trades": 310,
+  "read": 310,
+  "false_sentences": {}
+ },
+ "c": {
+  "trades": 395,
+  "read": 395,
+  "false_sentences": {}
+ },
+ "c without h4_side": {
+  "trades": 516,
+  "read": 516,
+  "false_sentences": {}
+ },
+ "c without liquidity": {
+  "trades": 464,
+  "read": 464,
+  "false_sentences": {}
+ },
+ "c without confirm": {
+  "trades": 631,
+  "read": 631,
+  "false_sentences": {}
+ },
+ "c without discount": {
+  "trades": 548,
+  "read": 548,
+  "false_sentences": {}
+ },
+ "c without ob": {
+  "trades": 214,
+  "read": 214,
+  "false_sentences": {}
+ },
+ "c without fvg": {
+  "trades": 310,
+  "read": 310,
+  "false_sentences": {}
+ }
+}
