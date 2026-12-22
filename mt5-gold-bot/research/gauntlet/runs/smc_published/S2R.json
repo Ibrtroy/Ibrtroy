@@ -1,0 +1,153 @@
+{
+ "trial": 950,
+ "furthest": "G1",
+ "verdict": "REJECT",
+ "reason": "no_edge_z1",
+ "n": 509,
+ "pf": 0.918,
+ "net": -3169.69,
+ "avg_r": -0.062,
+ "win": 0.259,
+ "dd": 0.565,
+ "cost_share": 0.07,
+ "veto": {
+  "signals": 596,
+  "in_a_trade": 87,
+  "gapped": 0
+ },
+ "exits": {
+  "tp": 128,
+  "sl": 376,
+  "time": 5
+ },
+ "gates": [
+  [
+   "G0",
+   true,
+   ""
+  ],
+  [
+   "G1",
+   false,
+   "no_edge,low_return"
+  ]
+ ],
+ "name": "S2R",
+ "registered": [
+  "a10f53a 2026-12-22T02:23:38+00:00",
+  "28eec5c 2026-12-22T02:32:30+00:00"
+ ],
+ "account": "acct_10k_r1",
+ "seconds": 3.4,
+ "description": {
+  "t_stat": -0.8152503255337867,
+  "sd_r": 1.7233251368296258,
+  "compounded_1pct": {
+   "growth": -0.32382813385760334,
+   "max_dd": 0.46498732135321663
+  },
+  "by_year": {
+   "2010": {
+    "n": 45,
+    "sum_r": 0.55
+   },
+   "2011": {
+    "n": 37,
+    "sum_r": -17.22
+   },
+   "2012": {
+    "n": 57,
+    "sum_r": 1.63
+   },
+   "2013": {
+    "n": 41,
+    "sum_r": -12.07
+   },
+   "2014": {
+    "n": 57,
+    "sum_r": -5.81
+   },
+   "2015": {
+    "n": 52,
+    "sum_r": -11.27
+   },
+   "2016": {
+    "n": 45,
+    "sum_r": -6.71
+   },
+   "2017": {
+    "n": 52,
+    "sum_r": 23.72
+   },
+   "2018": {
+    "n": 60,
+    "sum_r": 9.82
+   },
+   "2019": {
+    "n": 63,
+    "sum_r": -14.35
+   }
+  },
+  "long": {
+   "n": 251,
+   "avg_r": -0.1243497269719018
+  },
+  "short": {
+   "n": 258,
+   "avg_r": -0.001880390700561475
+  },
+  "stop_usd_today": {
+   "p10": 5.12,
+   "median": 8.73,
+   "p90": 15.67
+  },
+  "balance_for_0.01_lot_at_1pct": {
+   "median_trade": 873,
+   "nine_trades_of_ten": 1567
+  },
+  "share_of_trades_that_fit": {
+   "500_usd_2pct": 0.6267190569744597,
+   "2000_usd_2pct": 0.9941060903732809
+  },
+  "median_hold_minutes": 285.0
+ },
+ "gate_metrics": {
+  "G0": {
+   "data_ok": true,
+   "no_lookahead": true,
+   "checked_trades": 21,
+   "filled_setups": 509,
+   "min_setups": 150,
+   "worst_planned_risk_usd": 100.0,
+   "risk_cap_usd": 200.0,
+   "risk_ok": true,
+   "veto": {
+    "signals": 596,
+    "in_a_trade": 87,
+    "gapped": 0
+   }
+  },
+  "G1": {
+   "n": 509,
+   "pf": 0.9176508162434199,
+   "net": -3169.692227069221,
+   "win": 0.2593320235756385,
+   "exp": -6.2272931769532835,
+   "max_dd_pct": 0.565323946224655,
+   "cost": 2530.013602348228,
+   "cost_share": 0.07045363832071555,
+   "payoff": 2.6208663463921917,
+   "breakeven_win": 0.27617699863359874,
+   "avg_r": -0.06227293176953284,
+   "sum_r": -31.696922270692212,
+   "win_r": 0.2593320235756385,
+   "annual_return": -0.031702003415433104,
+   "years": 9.998397216518367,
+   "exits": {
+    "tp": 128,
+    "sl": 376,
+    "time": 5
+   }
+  }
+ }
+}
