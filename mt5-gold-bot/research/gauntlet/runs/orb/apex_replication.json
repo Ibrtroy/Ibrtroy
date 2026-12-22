@@ -1,0 +1,55 @@
+{
+ "NQ": {
+  "days_in_both": 568,
+  "both_trade_or_both_not": 568,
+  "both_trade": 566,
+  "same_side": 564,
+  "r_correlation": 0.9650908801237795,
+  "share_within_0.15r": 0.9521276595744681,
+  "net_r_mine_common_days": 104.99705911782142,
+  "net_r_apex_common_days": 103.53245935,
+  "days_only_mine": 1,
+  "days_only_apex": 3,
+  "by_year": {
+   "2024": {
+    "days": 130,
+    "mine": 37.22,
+    "apex": 41.42
+   },
+   "2025": {
+    "days": 246,
+    "mine": 43.53,
+    "apex": 41.78
+   },
+   "2026": {
+    "days": 192,
+    "mine": 24.26,
+    "apex": 20.33
+   }
+  }
+ },
+ "ES": {
+  "days_in_both": 324,
+  "both_trade_or_both_not": 324,
+  "both_trade": 319,
+  "same_side": 315,
+  "r_correlation": 0.9351467617382572,
+  "share_within_0.15r": 0.9365079365079365,
+  "net_r_mine_common_days": 22.26651984638087,
+  "net_r_apex_common_days": 31.769742320000002,
+  "days_only_mine": 243,
+  "days_only_apex": 2,
+  "by_year": {
+   "2025": {
+    "days": 131,
+    "mine": 16.26,
+    "apex": 13.85
+   },
+   "2026": {
+    "days": 193,
+    "mine": 6.01,
+    "apex": 17.92
+   }
+  }
+ }
+}
