@@ -1,0 +1,151 @@
+{
+ "name": "goldtrap_v1",
+ "created_utc": "2026-12-22T01:51:52+00:00",
+ "status": "written before any run of gauntlet/recovery.py on gold data, except the engine parity check on Z1 with run_basket's own signals (tests, no result about this rule set)",
+ "question": "What does a GoldTrap-type EA (two stop orders around price, then same-direction recovery adds with a growing lot) do to an account on gold? The vendor publishes no backtest and no default values, so a whole grid of plausible inputs is measured.",
+ "sources": {
+  "https://eagoldtrap.com/#how-it-works": "v4.2.7, read 2026-12-20: straddle with OCO, PipStep1/2 with lot scaling (martingale) in faq.a14, basket target from breakeven, pendings removed at rollover, total equity risk always active with unpublished default, no news filter, 10,000 USC minimum and 50,000-100,000 USC advised",
+  "https://goldtrap.co": "v4.2.3, read 2026-12-22 before this file: same rules, no numeric defaults, so no extra cell",
+  "https://www.mql5.com/en/code/8492": "Ilan 1.4 defaults: LotExponent 1.667, PipStep 30, TakeProfit 10, MaxTrades 10, TotalEquityRisk 20",
+  "video read by ChatGPT (T3)": "lots 0.01 0.02 0.03 0.05 0.08 0.13 0.22 0.37, buy and sell baskets open together, 100,000 USC class account"
+ },
+ "data": "XAUUSD M1 bid and ask, Dukascopy, 2010-01-01 to 2026-12. 2024-2026 (Z6) is opened for this diagnostic only, by the user's decision, and logged with its fingerprint.",
+ "prices": "every distance is in today's dollars at gold 3680, scaled with the open of each bar; spread stays in real dollars",
+ "grid": {
+  "D": [
+   1.0,
+   3.0
+  ],
+  "S1": [
+   3.0,
+   5.0,
+   8.0
+  ],
+  "m": [
+   1.3,
+   1.5,
+   1.667,
+   2.0
+  ],
+  "N": [
+   10,
+   15
+  ],
+  "T": [
+   1.0,
+   3.0
+  ],
+  "X": [
+   0.2,
+   0.3,
+   0.5,
+   0.0
+  ]
+ },
+ "grid_meaning": {
+  "D": "stop orders this far from price",
+  "S1": "distance between the first five adds, then S2 = 2 x S1",
+  "m": "lot multiplier, rounded to 0.01",
+  "N": "maximum orders in a basket",
+  "T": "basket target from breakeven",
+  "X": "kill switch: floating loss as a share of balance at basket open, per side; 0 = off"
+ },
+ "modes": {
+  "single": "one straddle, one cancels the other",
+  "dual": "buy side and sell side run together on one account (Yin and Yang)"
+ },
+ "accounts": [
+  {
+   "name": "10k_usc",
+   "balance": 10000
+  },
+  {
+   "name": "50k_usc",
+   "balance": 50000
+  },
+  {
+   "name": "100k_usc",
+   "balance": 100000
+  },
+  {
+   "name": "500_usd",
+   "balance": 500
+  }
+ ],
+ "account_note": "0.01 lot moves 1 unit of account currency per dollar of gold: 1 cent on a cent account, 1 dollar on a standard one. Leverage 1:500, stop-out at 50% margin level, slip 0.05 per fill, no commission, no swap.",
+ "eras": [
+  [
+   "2010_2015",
+   2010,
+   2016
+  ],
+  [
+   "2016_2019",
+   2016,
+   2020
+  ],
+  [
+   "2020_2023",
+   2020,
+   2024
+  ],
+  [
+   "2024_2026",
+   2024,
+   2027
+  ]
+ ],
+ "starts": 500,
+ "seed": 20261222,
+ "outputs": [
+  "whole path 2010-2026 per cell",
+  "a fresh account in each era",
+  "500 random one-year accounts per cell: share killed, share below half, share stopped out after 3, 6 and 12 months, with 95% intervals from resampling whole start years",
+  "five largest 24-hour moves",
+  "illusion index: share of winning hours, days and weeks next to the full result"
+ ],
+ "named": {
+  "ilan": {
+   "D": 1.0,
+   "S1": 3.0,
+   "m": 1.667,
+   "N": 10,
+   "T": 1.0,
+   "X": 0.2
+  },
+  "video": {
+   "mode": "dual",
+   "account": "100k_usc",
+   "m": 1.667
+  }
+ },
+ "baselines": [
+  "m = 1 (same grid, lots never grow)",
+  "N = 1 (no adds)"
+ ],
+ "sensitivities": [
+  "S2 = S1",
+  "spread + $0.20",
+  "leverage 1:2000",
+  "target checked from the next bar"
+ ],
+ "verdict_written_in_advance": "The family is rejected at G0 whatever the numbers say: lots grow with depth. The whole grid is shown, the best cell only with a selection warning. A verified live record of 12 months or more after 2026-10-17 would be new evidence.",
+ "deviations_from_the_first_plan": [
+  "X = 20% added (Ilan default)",
+  "m = 1.667 instead of 1.67",
+  "kill switch per side in dual mode",
+  "goldtrap.co was read first and gave no numbers"
+ ],
+ "known_simplifications": [
+  "a stop-out closes everything at once (MT5 closes the largest loser first)",
+  "news gaps are only what M1 shows",
+  "swap is left out, which flatters long holds"
+ ],
+ "ledger_spec": {
+  "family": "goldtrap_diag",
+  "symbol": "XAUUSD",
+  "tf": 1,
+  "cells": 768,
+  "martingale": true
+ }
+}

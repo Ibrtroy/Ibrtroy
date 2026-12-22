@@ -1,0 +1,112 @@
+{
+ "days": 3652,
+ "draws": 4000,
+ "null": {
+  "markets": 200,
+  "family_error_holm": 0.045,
+  "family_pass": 0.005,
+  "share_p_below_05": {
+   "sweep_swing@M15": 0.05,
+   "sweep_level@M15": 0.065,
+   "bos@M15": 0.07,
+   "choch@M15": 0.055,
+   "ob_touch@M15": 0.045,
+   "fvg_touch@M15": 0.11,
+   "trend@M15": 0.03,
+   "discount@M15": 0.04,
+   "killzone@M15": 0.04,
+   "sweep_swing@H1": 0.045,
+   "sweep_level@H1": 0.05,
+   "bos@H1": 0.04,
+   "choch@H1": 0.04,
+   "ob_touch@H1": 0.065,
+   "fvg_touch@H1": 0.08,
+   "trend@H1": 0.015,
+   "discount@H1": 0.09,
+   "killzone@H1": 0.03
+  },
+  "mean_z": {
+   "sweep_swing@M15": 0.022,
+   "sweep_level@M15": 0.053,
+   "bos@M15": -0.002,
+   "choch@M15": 0.114,
+   "ob_touch@M15": -0.031,
+   "fvg_touch@M15": 0.304,
+   "trend@M15": -0.222,
+   "discount@M15": -0.014,
+   "killzone@M15": -0.138,
+   "sweep_swing@H1": -0.007,
+   "sweep_level@H1": -0.091,
+   "bos@H1": -0.053,
+   "choch@H1": 0.021,
+   "ob_touch@H1": -0.046,
+   "fvg_touch@H1": 0.121,
+   "trend@H1": -0.137,
+   "discount@H1": 0.034,
+   "killzone@H1": -0.3
+  },
+  "sd_z": {
+   "sweep_swing@M15": 1.002,
+   "sweep_level@M15": 1.085,
+   "bos@M15": 1.043,
+   "choch@M15": 0.946,
+   "ob_touch@M15": 0.97,
+   "fvg_touch@M15": 1.093,
+   "trend@M15": 0.967,
+   "discount@M15": 1.01,
+   "killzone@M15": 1.065,
+   "sweep_swing@H1": 0.972,
+   "sweep_level@H1": 1.027,
+   "bos@H1": 1.021,
+   "choch@H1": 0.979,
+   "ob_touch@H1": 1.05,
+   "fvg_touch@H1": 1.161,
+   "trend@H1": 0.955,
+   "discount@H1": 1.061,
+   "killzone@H1": 0.958
+  },
+  "median_n": {
+   "sweep_swing@M15": 5214,
+   "sweep_level@M15": 2634,
+   "bos@M15": 3998,
+   "choch@M15": 4137,
+   "ob_touch@M15": 6728,
+   "fvg_touch@M15": 29739,
+   "trend@M15": 27223,
+   "discount@M15": 23168,
+   "killzone@M15": 15571,
+   "sweep_swing@H1": 1266,
+   "sweep_level@H1": 2321,
+   "bos@H1": 1053,
+   "choch@H1": 1070,
+   "ob_touch@H1": 1680,
+   "fvg_touch@H1": 7895,
+   "trend@H1": 8615,
+   "discount@H1": 6519,
+   "killzone@H1": 5056
+  }
+ },
+ "planted": {
+  "0.01": {
+   "markets": 40,
+   "mean_diff_r": 0.025463270222652223,
+   "found_after_holm": 0.275,
+   "passed_with_costs": 0.0,
+   "median_n": 5222
+  },
+  "0.02": {
+   "markets": 40,
+   "mean_diff_r": 0.054517574596451346,
+   "found_after_holm": 0.75,
+   "passed_with_costs": 0.0,
+   "median_n": 5238
+  },
+  "0.04": {
+   "markets": 40,
+   "mean_diff_r": 0.10726967577030973,
+   "found_after_holm": 1.0,
+   "passed_with_costs": 0.0,
+   "median_n": 5280
+  }
+ }
+}

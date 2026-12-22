@@ -1,0 +1,56 @@
+{
+ "name": "smc_parts_v1",
+ "created_utc": "2026-12-22T01:52:45+00:00",
+ "status": "written before any of these rules was measured on market data. The code (gauntlet/smc_parts.py, gauntlet/smc_placebo.py) and its tests use hand-made candles and simulated markets only.",
+ "question": "Which building block of SMC, taken alone, does better than the same trade taken at a matched moment where the block did not happen?",
+ "why_parts": "Every source we read tests a whole system at once or nothing. If no part carries information, no way of combining them can be trusted. If one does, a system can be built from it alone.",
+ "data": {
+  "symbol": "XAUUSD M1 bid and ask, Dukascopy",
+  "selection": "2010-01-01 to 2020-01-01",
+  "confirmation": "2020-01-01 to 2024-01-01, all 18 numbers computed once, after runs/smc_parts/selection.json is committed",
+  "excluded": "gates' stress windows: crash_2013, gold_top_2011, snb_2015, brexit, covid, ukraine. A trade that touches one is dropped.",
+  "sealed": "2024-2026 is not opened",
+  "timeframes": [
+   "M15",
+   "H1"
+  ],
+  "warm_up": "a bar counts only when the H4 trend and the H4 range are known"
+ },
+ "rules": {
+  "atr": "simple mean of the last 14 true ranges (the MT5 iATR)",
+  "swing": "a high not exceeded by any of the 5 bars on either side; known at the close of the fifth bar after it. Mirror for lows.",
+  "order_inside_a_close": "1 sweep, 2 break, 3 confirm the pivot of five bars ago",
+  "sweep_swing": "high above the last live swing high by more than 0.15 ATR and close back below it: short. Mirror: long. The level is used once. Both sides in one bar: no event, both levels are used.",
+  "sweep_level": "the same test on the Asia range high/low and the previous day's high/low, read at the bar's open. A level ends when swept, when a bar closes beyond it, or when its value changes.",
+  "bos_choch": "close beyond the last live swing. BOS if it agrees with the direction of the previous break, CHoCH if it is against it. The first break has no kind. Side: the direction of the break.",
+  "ob_touch": "order block = last candle of the opposite colour within 20 bars before the break, whole range, known at the break, skipped if the break has not left it. Event: first touch within 100 bars, if that bar does not close through the block.",
+  "fvg_touch": "first candle's high below the third candle's low (bullish) with a middle candle in that direction, no minimum size, known at the third close. Event: first touch, same terms.",
+  "ties": "two zones on one bar and side: the youngest",
+  "trend": "H4 structure on closed H4 bars (2 bars each side, break on the close) agrees with the side",
+  "discount": "buy below, sell above the middle of the last confirmed H4 swing range",
+  "killzone": "bar closes in 02:00-05:00 or 07:00-10:00 New York"
+ },
+ "trade": "market entry at the open of the first M1 bar after the event bar, stop 1 ATR, target 1 ATR from the fill, flat after 24 bars; the stop comes first inside a minute; slip 0.05 on market fills; spread and slip are today's dollars expressed in that year's prices (median close of the year / today's price)",
+ "placebo": {
+  "sweeps_and_breaks": "the 20 bars of the same year and New York hour nearest in range/ATR, close location and body/ATR that carry no event of that trigger on either side and lie more than 24 bars away, traded in the same direction",
+  "zones": "a zone of the same height and distance in ATR put at random bars of the same year and hour that created no such zone, first 20 touched on the same terms; fewer than 5 leaves the event out",
+  "filters": "over all events of the six triggers: excess of the trades the filter keeps minus excess of those it drops, excess = trade minus its own placebo"
+ },
+ "tests": "18 = 6 triggers x 2 timeframes + 3 filters x 2 timeframes. One-sided weekly block bootstrap (10,000 draws), Holm over the 18.",
+ "pass_rule": "difference above zero with Holm p < 0.05, and the event's own mean R after spread and slip above zero (for a filter: the mean of the trades it keeps)",
+ "power": "[computed] smallest difference found with 80% power at the first Holm step: about 0.08R with 3,000 events, 0.06R with 5,000",
+ "smc_x_rule": "the trigger with the smallest p that passed (tie: the larger difference), on its timeframe, plus every filter that passed on that timeframe, traded exactly as measured. No trigger passes: no SMC-X.",
+ "confirmation_rule": "selected parts again, Holm over the selected parts only, same pass rule. It does not change the selection.",
+ "descriptive_only": [
+  "2R target",
+  "historical costs without scaling",
+  "S&P 500 and Nasdaq 100 CFDs 2016-2023, silver, EURUSD, USDJPY 2022-2023"
+ ],
+ "test_of_the_test": {
+  "file": "runs/smc_parts/calibration.json, made by runs/smc_parts/calibrate.py on simulated markets, before any market-data run",
+  "no_edge": "200 driftless ten-year markets, whole study each time, 4,000 bootstrap draws: at least one false finding after Holm in 4.5% of them (target 5%, standard error 1.5 points); one of 200 markets gave a full pass",
+  "bias": "mean difference without an edge is between -0.0057R and +0.0019R for all 18 tests. fvg_touch@M15 is off by +0.0018R (z +0.30) because of its 30,000 events: a pass of that test with a difference under 0.01R is reported as not proven",
+  "planted_edge": "40 markets each, edge after M15 swing sweeps: +0.025R found in 28%, +0.055R in 75%, +0.107R in 100%. None of the three pays the simulated costs, so finding information and making money are reported apart"
+ },
+ "expectation_before_the_run": "[analysis] no trigger passes both conditions; the most likely survivor is a filter"
+}

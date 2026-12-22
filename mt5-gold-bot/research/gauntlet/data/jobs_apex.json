@@ -1,0 +1,8 @@
+{
+  "_note": "APEX-001 second-source check (2026-12-22). Dukascopy index CFDs, BID and ASK per minute. 2016-01..2024-05 is outside every window the APEX lab tested (NQ from 2024-06-21, ES from 2025-06-20); 2024-06..2026-12 repeats its window on a second source.",
+  "jobs": [
+    {"symbol": "USATECHIDXUSD", "sides": ["BID", "ASK"], "from": "2016-01", "to": "2026-12"},
+    {"symbol": "USA500IDXUSD", "sides": ["BID", "ASK"], "from": "2016-01", "to": "2021-12"},
+    {"symbol": "USA500IDXUSD", "sides": ["BID", "ASK"], "from": "2024-01", "to": "2026-12"}
+  ]
+}

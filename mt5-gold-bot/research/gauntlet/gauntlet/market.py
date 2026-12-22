@@ -20,6 +20,7 @@ SYMBOLS = {
     "EURUSD": {"contract": 100000.0, "spread": 0.00008},
     "USDJPY": {"contract": 100000.0, "spread": 0.009},
     "USA500IDXUSD": {"contract": 10.0, "spread": 0.5},
+    "USATECHIDXUSD": {"contract": 1.0, "spread": 2.0},  # fallback only; Dukascopy ASK gives the real spread
     "BTCUSD": {"contract": 1.0, "spread": 50.0},  # fallback only; Dukascopy ASK gives the real spread
 }
 

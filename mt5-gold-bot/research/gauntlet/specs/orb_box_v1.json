@@ -1,0 +1,50 @@
+{
+ "name": "orb_box_v1",
+ "created_utc": "2026-12-22T01:51:52+00:00",
+ "status": "written before any P&L of gauntlet/orb.py on market data. Seen before: session coverage and spreads only.",
+ "why": "The APEX-001 package reports a positive opening-range breakout on Nasdaq from 2024-06-21 on. This is a second source and an earlier period that study never touched.",
+ "rules": "box = high and low of 09:00-09:29 New York; signal = first M5 close strictly outside, read from 09:35 to 10:30; market entry at that minute's open; stop at the opposite edge; target 3R from the real fill; flat at the 15:55 open; one trade a day; the stop wins a tie",
+ "data": "Dukascopy USATECHIDXUSD and USA500IDXUSD, M1 bid and ask. Regular NYSE days with at most 60 empty minutes and no hole above 10 minutes in 09:00-15:55 (APEX asks for all 416 minutes; that would keep only the busiest days of the CFD). The limit was set from coverage alone.",
+ "scale": "each session is multiplied so that its 09:00 open equals today's index level; spread keeps its real points. Raw prices are reported next to it.",
+ "costs": {
+  "spread": "real, per minute",
+  "slip_points_per_market_fill": {
+   "NQ": 0.5,
+   "ES": 0.1
+  }
+ },
+ "primary": {
+  "market": "NQ",
+  "style": "D",
+  "target_r": 3,
+  "filter": null,
+  "from": "2016-01-04",
+  "before": "2024-06-21",
+  "null": "mean net R per session is zero or less",
+  "test": "circular block bootstrap of 5 sessions, 10,000 draws, one-sided, p < 0.05"
+ },
+ "pass_needs_all": [
+  "P1 bootstrap p < 0.05",
+  "P2 net R above zero with double spread and slip",
+  "P3 net R above zero when the order is one minute late",
+  "P4 better than the opposite side on the same days, same bootstrap, p < 0.05",
+  "P5 at least 6 of 9 calendar years positive (2024 is half a year)",
+  "P6 S&P 500 net R above zero in the same window"
+ ],
+ "descriptive_only": [
+  "limit and confirmation entries",
+  "EMA50/EMA200 M15 filter",
+  "2024-06-21 to 2026-10-09, seen by APEX",
+  "2026-10-10 to 2026-12-21, seen by nobody",
+  "day by day comparison with the APEX logs"
+ ],
+ "if_it_passes": "paper trading only, the user decides anything beyond that",
+ "if_it_fails": "the failed conditions are named; no repair in this file",
+ "ledger_spec": {
+  "family": "orb_box",
+  "symbol": "USATECHIDXUSD",
+  "tf": 1,
+  "style": "D",
+  "target_r": 3
+ }
+}

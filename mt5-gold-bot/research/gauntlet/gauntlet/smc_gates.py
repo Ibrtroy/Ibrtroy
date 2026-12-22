@@ -6,7 +6,7 @@ G0 risk <= sl_pct x equity, >= 150 Z1 filled setups, leakage check on this spec;
 G2 two random baselines (R0 random side, R1 H4-trend side) with the same count, sessions,
 stop and target R distributions; G4 = orders active one M1 bar later; G5 neighbours on
 buffer / max SL / min RR (+-20%) and fractal n / MSS window (+-1); G6 Z1 calendar years;
-G12 DSR with n_trials = SMC trials in the ledger + 20 (the user's earlier manual tests).
+G12 DSR with n_trials = SMC trials in the ledger + 20 (the user's earlier manual tests), bar variance per A2.
 """
 from __future__ import annotations
 
@@ -428,9 +428,16 @@ class SMCGauntlet:
 
     # G12 --------------------------------------------------------------
     def g12(self, spec, r1, s1, x1):
+        """Amendment A2 (specs/g12_amendment_A2.json): the bar uses the sampling variance 1/T of a
+        Sharpe estimate under no skill. The first version used the spread between past trials, and
+        trials with 0-7 trades made that 37 times too wide. Both older bars are still reported."""
         n_smc, var = smc_trial_stats(self.ledger)
-        n = n_smc + THRESH["prior_trials"]
-        d = dsr(r1[:, 5] / self.eq0, max(n, 1), var)
+        n = max(n_smc + THRESH["prior_trials"] + spec.get("extra_trials", 0), 1)
+        ret = r1[:, 5] / self.eq0
+        d = dsr(ret, n)
+        d["rule"] = "A2"
+        for name, v in (("old_rule_all_trials", var), ("trials_with_30_trades", smc_trial_stats(self.ledger, 30)[1])):
+            d[name] = {k: x for k, x in dsr(ret, n, v).items() if k in ("dsr", "sr0", "var_sr")} if v else None
         d["n_all_ledger"] = self.ledger.n_trials() if self.ledger is not None else None
         ok = d["dsr"] >= THRESH["g12_dsr"]
         return Result("G12", ok, d, "" if ok else "dsr")
@@ -454,17 +461,23 @@ class SMCGauntlet:
                 "verdict": verdict, "reason": reason}
 
 
-def smc_trial_stats(ledger):
-    """Number of SMC-family trials and the variance of their per-trade Sharpe."""
+def smc_trial_stats(ledger, min_trades=0):
+    """Number of SMC-family trials and the variance of their per-trade Sharpe (over the trials
+    with at least `min_trades` trades)."""
     if ledger is None:
         return 1, None
-    rows = ledger.db.execute("SELECT spec, sharpe FROM trials").fetchall()
+    size = {}
+    if min_trades:
+        for tid, metrics in ledger.db.execute("SELECT trial_id, metrics FROM gates WHERE gate IN ('G0','G1')"):
+            m = json.loads(metrics)
+            size[tid] = max(size.get(tid, 0), m.get("n", m.get("filled_setups", 0)))
+    rows = ledger.db.execute("SELECT id, spec, sharpe FROM trials").fetchall()
     sh = []
     n = 0
-    for sp, s in rows:
+    for tid, sp, s in rows:
         if json.loads(sp).get("family", "").startswith("smc"):
             n += 1
-            if s is not None and math.isfinite(s):
+            if s is not None and math.isfinite(s) and size.get(tid, 0) >= min_trades:
                 sh.append(s)
     var = float(np.var(sh, ddof=1)) if len(sh) >= 5 else None
     return n, var
@@ -475,9 +488,10 @@ def spec_hash(spec: dict) -> str:
     return hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()[:12]
 
 
-def run_trial(spec, zones, account, ledger, note="", parent=None, generation=0, stop_on_fail=True, seed=7):
+def run_trial(spec, zones, account, ledger, note="", parent=None, generation=0, stop_on_fail=True, seed=7,
+              cls=SMCGauntlet):
     tid = ledger.new_trial(spec, spec_hash(spec), parent, generation, account["name"], note)
-    g = SMCGauntlet(zones, account, ledger, tid, seed=seed, stop_on_fail=stop_on_fail)
+    g = cls(zones, account, ledger, tid, seed=seed, stop_on_fail=stop_on_fail)
     out = g.run(spec)
     s = out["stats"]
     ledger.finish(tid, out["furthest"], out["verdict"], ORDER.index(out["furthest"]) if out["furthest"] in ORDER

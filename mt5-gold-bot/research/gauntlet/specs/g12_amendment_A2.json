@@ -1,0 +1,20 @@
+{
+ "amendment": "A2",
+ "created_utc": "2026-12-22T01:52:45+00:00",
+ "status": "written and approved before any result of the smc_published_v1 candidates",
+ "gate": "G12, deflated Sharpe for SMC candidates",
+ "problem": "The bar uses the variance of the per-trade Sharpe across our own past trials. That variance is 0.1042 over 41 trials, and it comes from trials 906-929 with 0 to 7 trades, where a Sharpe is noise. It asks for 1.26R per trade (runs/smc/g12_check.json), which no strategy can reach, so the gate could not tell good from bad.",
+ "evidence": {
+  "variance_all_41_trials": 0.10421,
+  "variance_trials_with_30_or_more_trades": 0.00281
+ },
+ "change": "The expected best Sharpe of N lucky trials uses the variance a Sharpe estimate has with no skill, 1/T for the candidate's T trades. That is the textbook null and does not depend on our own trial history.",
+ "unchanged": [
+  "threshold 0.95",
+  "the number of trials: every SMC trial in the ledger plus 20 for what others tried before us",
+  "18 more trials for SMC-X, because it is chosen out of 18 tests"
+ ],
+ "still_strict": "[computed, sd 1.4R] with 61 trials the candidate needs t about 4.0: 0.37R per trade on 224 trades, 0.25R on 500, 0.18R on 1,000, 0.13R on 1,750",
+ "transparency": "both older bars are written next to the new one for every candidate",
+ "effect_on_past_verdicts": "none: R5-B, the best past version, failed G7 (2020-2023), and its DSR under this rule is 0.30"
+}
