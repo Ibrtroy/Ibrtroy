@@ -1,5 +1,6 @@
 """Complete published SMC strategies through G0-G12, as registered in specs/smc_published_v1.json,
-and their single repair round, as registered in specs/smc_repair_v1.json.
+their single repair round (specs/smc_repair_v1.json) and the two confluence strategies of
+specs/smc_confluence_v1.json, which are counted before they are judged.
 
 Usage, from the gauntlet folder:
   python runs/smc_published/run_published.py S1        SMC Gold 77639, default inputs
@@ -7,6 +8,8 @@ Usage, from the gauntlet folder:
   python runs/smc_published/run_published.py X         the composite of specs/smc_x_v1.json, if a trigger earned it
   python runs/smc_published/run_published.py S1R       S1 on an H1 chart
   python runs/smc_published/run_published.py S2R       S2 on H1 fair value gaps, stop at least one H1 ATR
+  python runs/smc_published/run_published.py S3        order block + gap + 62-79% retracement, H1
+  python runs/smc_published/run_published.py S4        liquidity sweep + CHoCH in discount/premium, H1
   python runs/smc_published/run_published.py parity    S1 against its slow line-by-line port on two real years
 Every run is one ledger trial. Gates stop at the first failure, so 2020-2023 opens only at G7.
 """
@@ -28,12 +31,13 @@ from gauntlet import smc_gold as sg  # noqa: E402
 from gauntlet.ledger import Ledger  # noqa: E402
 from gauntlet.smc import ny_clock  # noqa: E402
 from gauntlet.smc_campaign import GoldZonesX  # noqa: E402
-from gauntlet.smc_gates import run_trial, summary_line  # noqa: E402
+from gauntlet.smc_gates import THRESH, run_trial, summary_line  # noqa: E402
 from gauntlet.zones import Zones  # noqa: E402
 from run_parts import committed  # noqa: E402
 
 SPEC, SPEC_X = ROOT / "specs" / "smc_published_v1.json", ROOT / "specs" / "smc_x_v1.json"
 SPEC_R = ROOT / "specs" / "smc_repair_v1.json"
+SPEC_C = ROOT / "specs" / "smc_confluence_v1.json"
 
 
 def describe(rows, extra, m, acct):
@@ -59,6 +63,13 @@ def describe(rows, extra, m, acct):
     }
 
 
+def count_trades(spec, m, acct):
+    """How often the strategy trades, by year. Nothing about what the trades earned."""
+    rows, _, ex = se.run_event(spec, m, acct)
+    yr = [dt.datetime.fromtimestamp(x, dt.timezone.utc).year for x in m.t[rows[:, 0].astype(int)]]
+    return {"filled_trades": len(rows), "signals": ex["veto"]["signals"], "by_year": {y: yr.count(y) for y in sorted(set(yr))}}
+
+
 def run(name):
     reg = committed(SPEC)
     doc = json.loads(SPEC.read_text())
@@ -69,12 +80,22 @@ def run(name):
     elif name.endswith("R"):
         reg = [reg, committed(SPEC_R)]
         spec = json.loads(SPEC_R.read_text())["candidates"][name]["spec"]
+    elif name in ("S3", "S4"):
+        reg = [reg, committed(SPEC_C)]
+        spec = json.loads(SPEC_C.read_text())["candidates"][name]["spec"]
     else:
         spec = doc["candidates"][name]["spec"]
     path = HERE / f"{name}.json"
     if path.exists():
         raise SystemExit(f"{name} has been run: one trial per strategy")
     z, led = GoldZonesX(Zones.build()), Ledger()
+    if name in ("S3", "S4"):
+        n = count_trades(spec, z.z1, acct)
+        print(f"{name}: {n['filled_trades']} trades in 2010-2019, {THRESH['min_setups']} needed")
+        if n["filled_trades"] < THRESH["min_setups"]:
+            path.write_text(json.dumps(dict(n, name=name, registered=reg, needed=THRESH["min_setups"],
+                                            verdict="CANNOT_BE_TESTED", ledger_trial=None), indent=1))
+            return
     t = time.time()
     out = run_trial(spec, z, acct, led, note=f"{'smc_repair_v1' if name.endswith('R') else 'smc_published_v1'} {name}", cls=se.EventGauntlet)
     line = summary_line(out)
@@ -111,7 +132,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "parity":
         parity()
-    elif cmd in ("S1", "S2", "X", "S1R", "S2R"):
+    elif cmd in ("S1", "S2", "X", "S1R", "S2R", "S3", "S4"):
         run(cmd)
     else:
         raise SystemExit(__doc__)

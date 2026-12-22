@@ -1,4 +1,4 @@
-"""The other complete SMC strategies (S2, SMC-X) and the gauntlet adapter for all of them.
+"""The other complete SMC strategies (S2, S3, S4, SMC-X) and the gauntlet adapter for all of them.
 
 S2 = the four conditions named in the videos plus the written rules of Al-murad's Test 2:
 an H1 order block in the direction of the H4 trend, bought only in discount and sold only in
@@ -6,6 +6,7 @@ premium, entered after an M15 candle that rejects from inside the block on its f
 just behind the block, target at the nearest opposing liquidity that pays at least 1.5R.
 Its repair (specs/smc_repair_v1.json) swaps the block for an H1 fair value gap (`zone`) and keeps
 the stop at least one H1 ATR away (`min_stop_atr`).
+S3 and S4 = the confluence rule sets of smc_conf.py.
 SMC-X = one trigger that beat its placebo, traded exactly as it was measured, plus the filters
 that passed on the same timeframe. Rules and numbers are frozen in specs/smc_published_v1.json.
 
@@ -20,6 +21,7 @@ import copy
 import numpy as np
 from numba import njit
 
+from . import smc_conf as cf
 from . import smc_gold as sg
 from . import smc_parts as sp
 from .engine import stats
@@ -41,6 +43,11 @@ def make_s2(symbol="XAUUSD", **over) -> dict:
 def make_x(trigger, tf, filters, symbol="XAUUSD", extra_trials=0, **over) -> dict:
     return {"family": "smc_x", "symbol": symbol, "tf": tf, "trigger": trigger, "filters": sorted(filters),
             "extra_trials": extra_trials, "params": dict(X_PARAMS, **over)}
+
+
+def make_conf(rules, symbol="XAUUSD", extra_trials=0, **over) -> dict:
+    return {"family": "smc_conf", "symbol": symbol, "tf": 60, "rules": rules, "extra_trials": extra_trials,
+            "params": dict(cf.PARAMS[rules], **over)}
 
 
 def variant(spec, **over):
@@ -204,13 +211,14 @@ def pieces(m: Market):
 
 
 def run_event(spec: dict, m: Market, account: dict, *, spread_mult=1.0, slip_mult=1.0, delay=0):
-    """Backtest S2 or SMC-X on one M1 market. Returns (rows, stats, extra) like run_smc."""
+    """Backtest S2, S3, S4 or SMC-X on one M1 market. Returns (rows, stats, extra) like run_smc."""
     risk, slip = account["risk_pct"] * account["equity"], account["slip"] * slip_mult
     if spread_mult != 1.0:
         m = m.with_prices(m.o, m.h, m.l, m.c, m.spr * spread_mult)
     parts = []
     for off, piece in pieces(m):
-        s = s2_signals(piece, spec["params"]) if spec["family"] == "smc_s2" else x_signals(piece, spec, slip)
+        s = {"smc_s2": lambda: s2_signals(piece, spec["params"]), "smc_x": lambda: x_signals(piece, spec, slip),
+             "smc_conf": lambda: _pack(*cf.signals(piece, spec))}[spec["family"]]()
         parts.append({k: v + off if k in ("j", "end") else v for k, v in s.items()})
     sig = {k: np.concatenate([q[k] for q in parts]) for k in parts[0]}
     rows, r, skipped = execute(m, sig, risk, slip, delay)
@@ -227,7 +235,7 @@ def run_event(spec: dict, m: Market, account: dict, *, spread_mult=1.0, slip_mul
 
 def horizon(spec) -> int:
     p = spec["params"]
-    if spec["family"] == "smc_x":
+    if "hold" in p:
         return int(round(p["hold"])) * spec["tf"]
     return int(p.get("horizon", 10 ** 9))
 
@@ -286,7 +294,7 @@ def random_trades(m, tab, bar, side, dist, rr, hold, slip):
 # ------------------------------------------------------------------ the adapter
 
 class EventGauntlet(SMCGauntlet):
-    """Gates G0-G12 for smc_gold, smc_s2 and smc_x. Same thresholds as every other candidate."""
+    """Gates G0-G12 for smc_gold, smc_s2, smc_conf and smc_x. Same thresholds as every other candidate."""
 
     def _run(self, spec, m, **kw):
         if spec["family"] == "smc_gold":
@@ -323,8 +331,11 @@ class EventGauntlet(SMCGauntlet):
         scale, step = {"smc_gold": (("sweep_atr", "sl_buf", "min_sl", "min_confirm", "ema", "rr"),
                                     ("lookback", "confirm_bars")),
                        "smc_s2": (("min_rr", "buffer", "max_age", "sweep_atr"), ("n",)),
+                       "smc_conf": (("body_atr", "tol_atr", "lo_pct", "hi_pct", "max_age", "buffer", "stop_atr", "rr",
+                                     "min_rr", "hold"), ("n", "window", "max_gap")),
                        "smc_x": (("stop_atr", "target_atr", "hold", "sweep_atr", "max_age"), ("n",))}[spec["family"]]
         p, out = spec["params"], []
+        scale, step = (tuple(k for k in keys if k in p) for keys in (scale, step))
         if p.get("min_stop_atr"):
             scale += ("min_stop_atr",)
         for key in scale:

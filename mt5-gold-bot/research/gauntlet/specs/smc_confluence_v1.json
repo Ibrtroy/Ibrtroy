@@ -1,0 +1,71 @@
+{
+ "name": "smc_confluence_v1",
+ "created_utc": "2026-12-22T09:42:25+00:00",
+ "status": "written before either strategy touched market data. The code was checked on simulated markets only.",
+ "allowed_by": "specs/smc_published_v1.json, s3_s4, and the user's approval of 2026-12-22 that S3 or S4 may come from a public repository with complete rules that differ from S1 and S2. 4 of the 8 new SMC trials are used.",
+ "source": "https://github.com/Yousuf6273/smc-backtester, commit 35635aa (2026-09-13), configs ob_fvg_ote_ny.json and sweep_choch_discount.json. No licence file: rules re-implemented from the definitions in gauntlet/smc_conf.py, their code not copied and not run. The author publishes no results and calls the configs illustrations of the workflow.",
+ "account_zones_gates": "as in smc_published_v1: 1% of $10,000 per trade, gold 2010-2019 without the stress windows, then G0-G12 in order",
+ "candidates": {
+  "S3": {
+   "title": "order block + fair value gap + 62-79% retracement in the kill zones, H1",
+   "rules": "within the last 5 H1 bars, in one direction: first visit of an order block, first visit of a fair value gap, and a close in the 62-79% band of the last swing leg. The signal bar opens at 07-09 or 12-14 UTC. Entry at the next open, stop 0.1 ATR behind the widest of the three zones, target 2R, out after 48 bars",
+   "spec": {
+    "family": "smc_conf",
+    "symbol": "XAUUSD",
+    "tf": 60,
+    "rules": "ob_fvg_ote",
+    "extra_trials": 26,
+    "params": {
+     "n": 5,
+     "window": 5,
+     "body_atr": 1.5,
+     "max_gap": 3,
+     "max_age": 300,
+     "lo_pct": 0.62,
+     "hi_pct": 0.79,
+     "buffer": 0.1,
+     "stop_atr": 1.5,
+     "rr": 2.0,
+     "hold": 48
+    }
+   }
+  },
+  "S4": {
+   "title": "liquidity sweep + change of character, bought in discount and sold in premium, kill zones, H1",
+   "rules": "within the last 6 H1 bars, in one direction: a sweep of yesterday's extreme, the finished session's extreme or equal highs/lows, and a CHoCH. The signal bar closes in the cheap half of the last swing range (expensive half for sells) and opens at 07-09 or 12-14 UTC. Stop 0.1 ATR behind the last swing, target the opposite swing if it pays 1.5R, otherwise 2R, out after 48 bars",
+   "spec": {
+    "family": "smc_conf",
+    "symbol": "XAUUSD",
+    "tf": 60,
+    "rules": "sweep_choch",
+    "extra_trials": 26,
+    "params": {
+     "n": 5,
+     "window": 6,
+     "tol_atr": 0.25,
+     "min_rr": 1.5,
+     "buffer": 0.1,
+     "stop_atr": 1.5,
+     "rr": 2.0,
+     "hold": 48
+    }
+   }
+  }
+ },
+ "extra_trials": "26 = the parts tests read before this file was written",
+ "differences_from_the_authors_engine": [
+  "exits are read minute by minute; the author counts an hour that touches stop and target as a loss",
+  "a signal on the bar in which the last trade closed can be taken; the author waits one bar more",
+  "real spread and $0.05 slippage; the author's engine has no costs",
+  "Dukascopy spot gold; the author uses Yahoo GC=F futures, 2024-09 to 2026-09, which lies inside our sealed 2024-2026 period and stays closed"
+ ],
+ "found_while_reading": [
+  "S3: the comment in the author's code says the tightest zone sets the stop, the code takes the widest. The code is followed",
+  "S4: a CHoCH closes beyond the last swing, so its own bar is in premium for a buy. On eight simulated ten-year markets 0 to 4 of about 1,480 CHoCH bars also passed the discount filter; setups come from the few bars after it"
+ ],
+ "known_before_the_run": "trades on eight simulated ten-year markets without an edge: S3 24 to 41, S4 104 to 135. Gate G0 needs 150",
+ "step_1_count": "count the filled trades on gold 2010-2019 and print nothing else. Below 150: stop, no profit figure is computed or read, no ledger trial is spent, the verdict is 'cannot be tested' and not 'rejected'",
+ "step_2_gates": "at 150 or more: one ledger trial each through G0-G12, stopping at the first failure. 2020-2023 opens only at G7. 2024-2026 stays closed",
+ "no_repair": "no change of timeframe, window or filters to get more trades. That would be a new strategy, not the published one",
+ "expectation": "[analysis] S3 very likely (80-95%) stops at the count. S4 likely (55-80%) stops at the count; if it does not, very unlikely (5-20%) to pass G1"
+}

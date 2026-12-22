@@ -167,11 +167,12 @@ def test_smc_x_reproduces_the_measured_trade(mkt, trigger, tf):
 
 def specs():
     return [sg.make_spec(), se.make_s2(), se.make_x("sweep_swing", 15, ["trend"]),
-            sg.make_spec(tf=60), se.make_s2(zone="fvg", min_stop_atr=1.0)]
+            sg.make_spec(tf=60), se.make_s2(zone="fvg", min_stop_atr=1.0),
+            se.make_conf("ob_fvg_ote", n=3, window=8, body_atr=0.8), se.make_conf("sweep_choch", n=3, window=9)]
 
 
 def name(s):
-    return s["family"] + ("_repair" if "zone" in s["params"] or s.get("tf") == 60 else "")
+    return s["family"] + ("_" + s["rules"] if "rules" in s else "_repair" if "zone" in s["params"] or s.get("tf") == 60 else "")
 
 
 def test_the_repaired_s2_never_stops_closer_than_one_hourly_atr(mkt):
