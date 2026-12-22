@@ -12,6 +12,7 @@
 | `RESEARCH.md` | تحليل الفيديوهات، و MCP servers، والـ skills |
 | `research/backtest-2026-12-18.json` | نتيجة أول اختبار (على سعر مولّد، ما بتثبت شي عن الذهب) |
 | `research/smc_teardown.md` | تفكيك SMC: الشرح، والقواعد، والاختبارات، وقرار البوت |
+| `research/smc_full.md` | الهيكل الأصلي الكامل لـ SMC: القواعد، والباك تيست، والحكم |
 | `research/orb_nasdaq.md` | اختراق افتتاح Nasdaq، ومراجعة ملف APEX-001 |
 | `research/goldtrap_ea.md` | بوت GoldTrap بالأرقام |
 | `research/kate_30days.md` | دروس سلسلة Kate |
@@ -80,6 +81,7 @@
 |---|---|---|
 | SMC على الذهب، 5 نسخ كاملة | [مرفوض بدليل] | `research/smc_teardown.md` |
 | SMC، نسختين صفقاتهم قليلة (42 و 86 في 10 سنين) | [غير مثبت] | نفس الملف |
+| SMC، الهيكل الأصلي الكامل (169 صفقة، PF 1.188) | [غير مثبت] | `research/smc_full.md` |
 | اختراق افتتاح Nasdaq | [صمد أمام اختبار مسجل واحد]، وما بيعدي G12 | `research/orb_nasdaq.md` |
 | طريقة GoldTrap (grid + martingale) | [مرفوض بدليل] | `research/goldtrap_ea.md` |
 
