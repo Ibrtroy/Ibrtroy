@@ -1,0 +1,35 @@
+{
+ "gold_2017_60min": {
+  "bars": 5585,
+  "library_blocks": 281,
+  "my_breaks": 281,
+  "same_breaks": true,
+  "my_blocks": 278,
+  "identical_blocks": 278,
+  "only_mine": 0,
+  "only_library_next_bar_traded_the_low": 3,
+  "not_explained": 0
+ },
+ "gold_2017_240min": {
+  "bars": 1293,
+  "library_blocks": 65,
+  "my_breaks": 65,
+  "same_breaks": true,
+  "my_blocks": 63,
+  "identical_blocks": 63,
+  "only_mine": 0,
+  "only_library_next_bar_traded_the_low": 2,
+  "not_explained": 0
+ },
+ "simulated_60min": {
+  "bars": 3156,
+  "library_blocks": 148,
+  "my_breaks": 148,
+  "same_breaks": true,
+  "my_blocks": 142,
+  "identical_blocks": 142,
+  "only_mine": 0,
+  "only_library_next_bar_traded_the_low": 6,
+  "not_explained": 0
+ }
+}

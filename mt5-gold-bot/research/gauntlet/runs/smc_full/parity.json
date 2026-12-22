@@ -1,0 +1,97 @@
+{
+ "registered": "ab374c2 2026-12-22T11:15:57+00:00",
+ "2017": {
+  "a": {
+   "fast": 17,
+   "robot": 17,
+   "identical": true
+  },
+  "b": {
+   "fast": 34,
+   "robot": 34,
+   "identical": true
+  },
+  "c": {
+   "fast": 38,
+   "robot": 38,
+   "identical": true
+  },
+  "c without h4_side": {
+   "fast": 52,
+   "robot": 52,
+   "identical": true
+  },
+  "c without liquidity": {
+   "fast": 46,
+   "robot": 46,
+   "identical": true
+  },
+  "c without confirm": {
+   "fast": 59,
+   "robot": 59,
+   "identical": true
+  },
+  "c without discount": {
+   "fast": 53,
+   "robot": 53,
+   "identical": true
+  },
+  "c without ob": {
+   "fast": 26,
+   "robot": 26,
+   "identical": true
+  },
+  "c without fvg": {
+   "fast": 27,
+   "robot": 27,
+   "identical": true
+  }
+ },
+ "2019": {
+  "a": {
+   "fast": 22,
+   "robot": 22,
+   "identical": true
+  },
+  "b": {
+   "fast": 36,
+   "robot": 36,
+   "identical": true
+  },
+  "c": {
+   "fast": 47,
+   "robot": 47,
+   "identical": true
+  },
+  "c without h4_side": {
+   "fast": 58,
+   "robot": 58,
+   "identical": true
+  },
+  "c without liquidity": {
+   "fast": 56,
+   "robot": 56,
+   "identical": true
+  },
+  "c without confirm": {
+   "fast": 80,
+   "robot": 80,
+   "identical": true
+  },
+  "c without discount": {
+   "fast": 65,
+   "robot": 65,
+   "identical": true
+  },
+  "c without ob": {
+   "fast": 30,
+   "robot": 30,
+   "identical": true
+  },
+  "c without fvg": {
+   "fast": 34,
+   "robot": 34,
+   "identical": true
+  }
+ }
+}
