@@ -137,6 +137,17 @@ def test_parity_one_minute_late_and_with_wider_spreads():
     assert_same(rows, ex, slow(m, delay=1, spread_mult=1.5))
 
 
+def test_the_same_expert_on_an_hourly_chart(monkeypatch):
+    """Repair S1R: only the chart changes, every input keeps its default."""
+    m = pb.random_market(400, seed=11).between("2012-01-01", "2013-01-01")
+    spec = sg.make_spec(tf=60)
+    assert spec["tf"] == 60 and spec["params"] == sg.make_spec()["params"] and "tf" not in sg.make_spec()
+    monkeypatch.setattr(ref, "ChartSeconds", 3600)
+    rows, _, ex = sg.run_gold(spec, m, ACCT)
+    assert_same(rows, ex, slow(m))
+    assert len(rows) < len(run(m)[0]) / 2                   # and it is not the M15 result
+
+
 @pytest.mark.parametrize("name,key,value", [
     ("InpSwingLookback", "lookback", 4), ("InpConfirmBars", "confirm_bars", 2), ("InpMinSweepATR", "sweep_atr", 0.05),
     ("InpSLBufferATR", "sl_buf", 0.3), ("InpMinSLATR", "min_sl", 1.2), ("InpMinConfirmATR", "min_confirm", 0.9),

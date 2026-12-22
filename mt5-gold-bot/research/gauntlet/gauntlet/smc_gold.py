@@ -31,9 +31,13 @@ VETO = ("sweeps", "against_trend", "expired", "confirmed", "weak_bar", "market_c
 MAX_HOLE = 4.5 * 86400
 
 
-def make_spec(symbol="XAUUSD", **over) -> dict:
-    return {"family": "smc_gold", "symbol": symbol, "source": "MQL5 CodeBase 77639, default inputs, M15",
-            "params": dict(DEFAULTS, **over)}
+def make_spec(symbol="XAUUSD", tf=15, **over) -> dict:
+    """`tf` is the chart the expert sits on, in minutes. The author's is M15."""
+    s = {"family": "smc_gold", "symbol": symbol, "source": "MQL5 CodeBase 77639, default inputs, M15",
+         "params": dict(DEFAULTS, **over)}
+    if tf != 15:
+        s.update(tf=tf, source=f"MQL5 CodeBase 77639, default inputs, on a {tf}-minute chart")
+    return s
 
 
 def variant(spec, **over):
@@ -51,7 +55,7 @@ def segments(t) -> np.ndarray:
 
 @njit(cache=True)
 def ema_known(t_open, close, n):
-    """H1 EMA of the last closed hour at each M15 open. NaN until n hours have closed."""
+    """H1 EMA of the last closed hour at each bar open. NaN until n hours have closed."""
     out = np.full(len(close), np.nan)
     e, total, hours = np.nan, 0.0, 0
     for k in range(1, len(close)):
@@ -68,7 +72,7 @@ def ema_known(t_open, close, n):
 
 
 @njit(cache=True)
-def _run(t, o, h, l, c, spr, nymin, seg, p, risk_usd, slip, delay, contract):
+def _run(t, o, h, l, c, spr, nymin, seg, bar, p, risk_usd, slip, delay, contract):
     (lookback, confirm_bars, atr_len, sweep_atr, sl_buf, min_sl, min_confirm, ema_len, rr, max_spread, sl_spreads,
      min_gap) = p
     L = int(lookback)
@@ -77,11 +81,11 @@ def _run(t, o, h, l, c, spr, nymin, seg, p, risk_usd, slip, delay, contract):
     n_rec = 0
     for s in range(len(seg) - 1):
         a0, a1 = seg[s], seg[s + 1]
-        # M15 bars of this piece
+        # chart bars of this piece
         first = np.empty(a1 - a0 + 1, np.int64)
         K = 0
         for i in range(a0, a1):
-            if i == a0 or t[i] // 900 != t[i - 1] // 900:
+            if i == a0 or t[i] // bar != t[i - 1] // bar:
                 first[K] = i
                 K += 1
         first[K] = a1
@@ -195,7 +199,7 @@ def run_gold(spec: dict, m: Market, account: dict, *, spread_mult=1.0, slip_mult
     risk = account["risk_pct"] * account["equity"]
     nymin, _, _ = ny_clock(m.t)
     rows, veto = _run(m.t, m.o, m.h, m.l, m.c, m.spr * spread_mult, nymin, segments(m.t),
-                      np.array([float(spec["params"][k]) for k in KEYS]), float(risk),
+                      60 * int(spec.get("tf", 15)), np.array([float(spec["params"][k]) for k in KEYS]), float(risk),
                       float(account["slip"] * slip_mult), int(delay), float(m.contract))
     r = rows[:, 5] / risk
     st = stats(rows, account["equity"])

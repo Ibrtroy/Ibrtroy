@@ -1,0 +1,67 @@
+{
+ "name": "smc_repair_v1",
+ "created_utc": "2026-12-22T02:31:25+00:00",
+ "status": "written after S1, S2 and the parts selection were seen on 2010-2019, before either repair ran. 2020-2023 has not been opened for any of them.",
+ "allowed_by": "specs/smc_published_v1.json, repair_limits: one round per candidate, 2010-2019 only, every one counts in G12",
+ "method": "one change per candidate, taken from what was measured, no search over numbers",
+ "diagnosis": {
+  "file": "runs/smc_published/diagnosis.json, runs/smc_parts/selection.json",
+  "S1": "1,710 trades, PF 0.949, -0.036R per trade. Before costs +0.048R (t 1.4, not proven), costs 0.083R. PF above 80-84% of random entries with the same hours, stops and targets. The cost is larger than the edge.",
+  "S2": "226 trades, PF 0.661, -0.273R per trade. Before costs -0.211R (t -2.1). PF below 95-97% of random entries. The place of entry is the problem, not the cost: a first touch of an order block did not beat a random zone on H1 (-0.004R) and did worse on M15 (-0.036R)."
+ },
+ "candidates": {
+  "S1R": {
+   "change": "the same expert with the same inputs on an H1 chart instead of M15",
+   "why": "stops grow with the bars, so the cost per R should fall by about half. The author's own table points the same way: M1 and M5 lost, M15 did not.",
+   "expectation": "[analysis] cost about 0.04R, net result between -0.03R and +0.05R, likely rejected at G1",
+   "spec": {
+    "family": "smc_gold",
+    "symbol": "XAUUSD",
+    "source": "MQL5 CodeBase 77639, default inputs, on a 60-minute chart",
+    "params": {
+     "lookback": 5,
+     "confirm_bars": 3,
+     "atr_len": 14,
+     "sweep_atr": 0.15,
+     "sl_buf": 0.1,
+     "min_sl": 0.5,
+     "min_confirm": 0.3,
+     "ema": 50,
+     "rr": 2.0,
+     "max_spread": 0.6,
+     "sl_spreads": 3.0,
+     "min_gap": 0.05
+    },
+    "tf": 60,
+    "extra_trials": 18
+   }
+  },
+  "S2R": {
+   "change": "the zone is an H1 fair value gap instead of an order block, and the stop is never closer than one H1 ATR",
+   "why": "the H1 gap is the only trigger that beat its placebo (+0.041R, Holm p 0.002), and it was measured with a stop of one ATR. A stop just behind a gap would often be tighter than that and hand the edge to the spread.",
+   "expectation": "[analysis] the measured edge (0.041R) is smaller than the cost of an H1 trade (0.057R), so likely rejected at G1 unless the H4 trend, the discount rule and the M15 rejection add something together",
+   "spec": {
+    "family": "smc_s2",
+    "symbol": "XAUUSD",
+    "tf": 15,
+    "params": {
+     "n": 5,
+     "sweep_atr": 0.15,
+     "ob_back": 20,
+     "max_age": 100,
+     "pd_level": 0.5,
+     "buffer": 0.1,
+     "min_rr": 1.5,
+     "liq_age": 240,
+     "sl_spreads": 3.0,
+     "horizon": 14400,
+     "zone": "fvg",
+     "min_stop_atr": 1.0
+    },
+    "extra_trials": 18
+   }
+  }
+ },
+ "account_zones_gates": "as in smc_published_v1. extra_trials 18: the changes were picked after reading an 18-test table",
+ "stop_rule": "no second round for S1 or S2, whatever comes out. New SMC trials after these two: 4 of 8 left, kept for complete rule sets from the remaining videos."
+}

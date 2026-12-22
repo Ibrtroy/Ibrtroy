@@ -1,9 +1,12 @@
-"""Complete published SMC strategies through G0-G12, as registered in specs/smc_published_v1.json.
+"""Complete published SMC strategies through G0-G12, as registered in specs/smc_published_v1.json,
+and their single repair round, as registered in specs/smc_repair_v1.json.
 
 Usage, from the gauntlet folder:
   python runs/smc_published/run_published.py S1        SMC Gold 77639, default inputs
   python runs/smc_published/run_published.py S2        order block in an H4 trend, discount/premium, M15 rejection
   python runs/smc_published/run_published.py X         the composite of specs/smc_x_v1.json, if a trigger earned it
+  python runs/smc_published/run_published.py S1R       S1 on an H1 chart
+  python runs/smc_published/run_published.py S2R       S2 on H1 fair value gaps, stop at least one H1 ATR
   python runs/smc_published/run_published.py parity    S1 against its slow line-by-line port on two real years
 Every run is one ledger trial. Gates stop at the first failure, so 2020-2023 opens only at G7.
 """
@@ -30,6 +33,7 @@ from gauntlet.zones import Zones  # noqa: E402
 from run_parts import committed  # noqa: E402
 
 SPEC, SPEC_X = ROOT / "specs" / "smc_published_v1.json", ROOT / "specs" / "smc_x_v1.json"
+SPEC_R = ROOT / "specs" / "smc_repair_v1.json"
 
 
 def describe(rows, extra, m, acct):
@@ -62,6 +66,9 @@ def run(name):
     if name == "X":
         reg = [reg, committed(SPEC_X)]
         spec = json.loads(SPEC_X.read_text())["spec"]
+    elif name.endswith("R"):
+        reg = [reg, committed(SPEC_R)]
+        spec = json.loads(SPEC_R.read_text())["candidates"][name]["spec"]
     else:
         spec = doc["candidates"][name]["spec"]
     path = HERE / f"{name}.json"
@@ -69,7 +76,7 @@ def run(name):
         raise SystemExit(f"{name} has been run: one trial per strategy")
     z, led = GoldZonesX(Zones.build()), Ledger()
     t = time.time()
-    out = run_trial(spec, z, acct, led, note=f"smc_published_v1 {name}", cls=se.EventGauntlet)
+    out = run_trial(spec, z, acct, led, note=f"{'smc_repair_v1' if name.endswith('R') else 'smc_published_v1'} {name}", cls=se.EventGauntlet)
     line = summary_line(out)
     line.update(name=name, registered=reg, account=acct["name"], seconds=round(time.time() - t, 1),
                 description=describe(out["rows"], out["extra"], z.z1, acct),
@@ -104,7 +111,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "parity":
         parity()
-    elif cmd in ("S1", "S2", "X"):
+    elif cmd in ("S1", "S2", "X", "S1R", "S2R"):
         run(cmd)
     else:
         raise SystemExit(__doc__)

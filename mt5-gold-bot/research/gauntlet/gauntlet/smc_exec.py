@@ -4,6 +4,8 @@ S2 = the four conditions named in the videos plus the written rules of Al-murad'
 an H1 order block in the direction of the H4 trend, bought only in discount and sold only in
 premium, entered after an M15 candle that rejects from inside the block on its first visit, stop
 just behind the block, target at the nearest opposing liquidity that pays at least 1.5R.
+Its repair (specs/smc_repair_v1.json) swaps the block for an H1 fair value gap (`zone`) and keeps
+the stop at least one H1 ATR away (`min_stop_atr`).
 SMC-X = one trigger that beat its placebo, traded exactly as it was measured, plus the filters
 that passed on the same timeframe. Rules and numbers are frozen in specs/smc_published_v1.json.
 
@@ -74,8 +76,8 @@ def _liquidity(side, quote, need, kh, x, n, age, extra):
 
 
 @njit(cache=True)
-def _s2(kc, zside, top, bot, last1, h1, l1, first, last, o, h, l, c, atr, trend, sh, sl, m_o, m_spr, lv,
-        n, max_age, pd_level, buf, min_rr, liq_age, sl_spreads):
+def _s2(kc, zside, top, bot, last1, h1, l1, atr1, first, last, o, h, l, c, atr, trend, sh, sl, m_o, m_spr, lv,
+        n, max_age, pd_level, buf, min_rr, liq_age, sl_spreads, min_stop):
     """One row per confirmed block: entry minute, side, stop, target, planned distance, creation bar."""
     out = np.zeros((len(kc), 6))
     m = 0
@@ -99,8 +101,11 @@ def _s2(kc, zside, top, bot, last1, h1, l1, first, last, o, h, l, c, atr, trend,
                 quote = m_o[j] + (m_spr[j] if s > 0 else 0.0)
                 stop = bot[z] - buf * atr[k] if s > 0 else top[z] + buf * atr[k]
                 dist = (quote - stop) * s
+                kh = np.searchsorted(last1, j) - 1
+                if min_stop > 0 and dist < min_stop * atr1[kh]:
+                    dist = min_stop * atr1[kh]
+                    stop = quote - s * dist
                 if dist >= sl_spreads * m_spr[j]:
-                    kh = np.searchsorted(last1, j) - 1
                     a, b = (0, 2) if s > 0 else (1, 3)
                     gain = _liquidity(s, quote, min_rr * dist, kh, h1 if s > 0 else neg, n, liq_age,
                                       (lv[a, j], lv[b, j]))
@@ -121,12 +126,13 @@ def _pack(j, side, sl, tp, dist, end):
 def s2_signals(m: Market, p: dict) -> dict:
     f1, f = sp.frame(m, 60), sp.frame(m, 15)
     st = sp.structure(f1.o, f1.h, f1.l, f1.c, f1.atr, int(p["n"]), p["sweep_atr"], int(p["ob_back"]))
-    z = sp.order_blocks(f1.o, f1.h, f1.l, f1.c, st)
+    z = {"ob": lambda: sp.order_blocks(f1.o, f1.h, f1.l, f1.c, st),
+         "fvg": lambda: sp.fair_value_gaps(f1.o, f1.h, f1.l, f1.c)}[p.get("zone", "ob")]()
     nymin, nyday, _ = ny_clock(m.t)
-    r = _s2(z["kc"], z["side"], z["top"], z["bot"], f1.last, f1.h, f1.l, f.first, f.last, f.o, f.h, f.l, f.c, f.atr,
+    r = _s2(z["kc"], z["side"], z["top"], z["bot"], f1.last, f1.h, f1.l, f1.atr, f.first, f.last, f.o, f.h, f.l, f.c, f.atr,
             f.trend, f.sh, f.sl, m.o, m.spr, _daily_levels(m, nymin, nyday)[:4], int(p["n"]),
             int(round(p["max_age"])), float(p["pd_level"]), float(p["buffer"]), float(p["min_rr"]),
-            int(p["liq_age"]), float(p["sl_spreads"]))
+            int(p["liq_age"]), float(p["sl_spreads"]), float(p.get("min_stop_atr", 0.0)))
     r = r[np.lexsort((-r[:, 5], r[:, 1], r[:, 0]))]              # the youngest block wins a tie
     if len(r):
         r = r[np.r_[True, (np.diff(r[:, 0]) != 0) | (np.diff(r[:, 1]) != 0)]]
@@ -319,6 +325,8 @@ class EventGauntlet(SMCGauntlet):
                        "smc_s2": (("min_rr", "buffer", "max_age", "sweep_atr"), ("n",)),
                        "smc_x": (("stop_atr", "target_atr", "hold", "sweep_atr", "max_age"), ("n",))}[spec["family"]]
         p, out = spec["params"], []
+        if p.get("min_stop_atr"):
+            scale += ("min_stop_atr",)
         for key in scale:
             for f in (0.8, 1.2):
                 v = p[key] * f

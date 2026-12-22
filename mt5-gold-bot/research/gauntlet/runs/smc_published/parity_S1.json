@@ -1,0 +1,12 @@
+{
+ "2017": {
+  "fast": 176,
+  "slow": 176,
+  "identical_trades_and_pnl": true
+ },
+ "2019": {
+  "fast": 182,
+  "slow": 182,
+  "identical_trades_and_pnl": true
+ }
+}

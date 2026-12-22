@@ -16,6 +16,7 @@ InpSwingLookback, InpConfirmBars, InpATRPeriod = 5, 3, 14
 InpMinSweepATR, InpSLBufferATR, InpMinSLATR, InpMinConfirmATR = 0.15, 0.10, 0.50, 0.30
 InpTrendEMA, InpRewardRatio = 50, 2.0
 InpMaxSpread, InpMinSLToSpread, MinGap = 0.60, 3.0, 0.05      # points x 0.01
+ChartSeconds = 900                                           # the chart the expert sits on
 
 
 class Terminal:
@@ -25,7 +26,7 @@ class Terminal:
         self.trades = []
         self.pos = None
         self.order = None
-        # M15 and H1 bars seen so far: lists of [open_time, open, high, low, close]
+        # chart (M15) and H1 bars seen so far: lists of [open_time, open, high, low, close]
         self.m15, self.h1 = [], []
         self.ema, self.h1_closed = None, []
         # expert state
@@ -188,10 +189,10 @@ class Terminal:
 
     def new_minute(self, i):
         """Start or extend the forming bars with the first tick of minute i."""
-        for bars, sec in ((self.m15, 900), (self.h1, 3600)):
+        for bars, sec in ((self.m15, ChartSeconds), (self.h1, 3600)):
             t = int(self.t[i]) // sec * sec
             if not bars or bars[-1][0] != t:
-                if bars and sec == 3600:
+                if bars and bars is self.h1:
                     self.close_h1(bars[-1][4])
                 bars.append([t, self.o[i], self.o[i], self.o[i], self.o[i]])
             else:

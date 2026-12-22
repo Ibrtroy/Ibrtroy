@@ -21,7 +21,7 @@ def slow_s2(m, p):
     """Time-driven version of the S2 rules: walk the M15 bars and keep a list of living blocks."""
     h1, q = sp.frame(m, 60), sp.frame(m, 15)
     st = sp.structure(h1.o, h1.h, h1.l, h1.c, h1.atr, p["n"], p["sweep_atr"], p["ob_back"])
-    z = sp.order_blocks(h1.o, h1.h, h1.l, h1.c, st)
+    z = sp.order_blocks(h1.o, h1.h, h1.l, h1.c, st) if p.get("zone", "ob") == "ob" else sp.fair_value_gaps(h1.o, h1.h, h1.l, h1.c)
     lv = _daily_levels(m, *ny_clock(m.t)[:2])
     n, K1 = p["n"], len(h1)
 
@@ -59,9 +59,12 @@ def slow_s2(m, p):
             quote = m.o[j] + (m.spr[j] if s > 0 else 0)
             sl = b["bot"] - p["buffer"] * q.atr[k] if s > 0 else b["top"] + p["buffer"] * q.atr[k]
             dist = (quote - sl) * s
+            kh = int(np.searchsorted(h1.last, j)) - 1
+            if dist < p.get("min_stop_atr", 0) * h1.atr[kh]:
+                dist = p["min_stop_atr"] * h1.atr[kh]
+                sl = quote - s * dist
             if dist < p["sl_spreads"] * m.spr[j]:
                 continue
-            kh = int(np.searchsorted(h1.last, j)) - 1
             cand = list(pool(s, kh)) + ([lv[0, j], lv[2, j]] if s > 0 else [lv[1, j], lv[3, j]])
             cand = [x for x in cand if np.isfinite(x) and (x - quote) * s >= p["min_rr"] * dist]
             if cand:
@@ -77,7 +80,8 @@ def mkt():
     return m
 
 
-@pytest.mark.parametrize("over", [{}, {"n": 4, "pd_level": 0.55, "min_rr": 1.2}, {"max_age": 40, "buffer": 0.3}])
+@pytest.mark.parametrize("over", [{}, {"n": 4, "pd_level": 0.55, "min_rr": 1.2}, {"max_age": 40, "buffer": 0.3},
+                                  {"zone": "fvg"}, {"zone": "fvg", "min_stop_atr": 1.0}])
 def test_s2_signals_match_a_second_implementation(mkt, over):
     one = mkt.between("2012-01-01", "2013-01-01")            # inside one calendar year: a single segment
     assert len(sg.segments(one.t)) == 2
@@ -162,10 +166,28 @@ def test_smc_x_reproduces_the_measured_trade(mkt, trigger, tf):
 # ------------------------------------------------------------------ the adapter
 
 def specs():
-    return [sg.make_spec(), se.make_s2(), se.make_x("sweep_swing", 15, ["trend"])]
+    return [sg.make_spec(), se.make_s2(), se.make_x("sweep_swing", 15, ["trend"]),
+            sg.make_spec(tf=60), se.make_s2(zone="fvg", min_stop_atr=1.0)]
 
 
-@pytest.mark.parametrize("spec", specs(), ids=lambda s: s["family"])
+def name(s):
+    return s["family"] + ("_repair" if "zone" in s["params"] or s.get("tf") == 60 else "")
+
+
+def test_the_repaired_s2_never_stops_closer_than_one_hourly_atr(mkt):
+    one = mkt.between("2012-01-01", "2013-01-01")
+    base, p = se.make_s2(zone="fvg")["params"], se.make_s2(zone="fvg", min_stop_atr=1.0)["params"]
+    a, b = se.s2_signals(one, base), se.s2_signals(one, p)
+    h1 = sp.frame(one, 60)
+    atr = lambda j: h1.atr[np.searchsorted(h1.last, j) - 1]
+    assert (a["dist"] < atr(a["j"])).mean() > 0.5            # behind a gap the stop is usually tighter
+    assert (b["dist"] >= atr(b["j"]) - 1e-9).all() and len(b["j"]) > 20
+    fill = one.o[b["j"]] + np.where(b["side"] > 0, one.spr[b["j"]], 0)
+    assert np.allclose((fill - b["sl"]) * b["side"], b["dist"])
+    assert ((b["tp"] - fill) * b["side"] >= 1.5 * b["dist"] - 1e-9).all()
+
+
+@pytest.mark.parametrize("spec", specs(), ids=name)
 def test_random_entries_use_the_same_exit_rules(mkt, spec):
     """Feeding the baseline the strategy's own entries must give back the strategy's own results."""
     g = se.EventGauntlet(None, ACCT)
@@ -181,7 +203,7 @@ def test_random_entries_use_the_same_exit_rules(mkt, spec):
     assert (gap > 0.35).mean() < 0.03 and np.median(gap) < 0.06
 
 
-@pytest.mark.parametrize("spec", specs(), ids=lambda s: s["family"])
+@pytest.mark.parametrize("spec", specs(), ids=name)
 def test_neighbours_change_one_number_each_and_change_the_trades(mkt, spec):
     g = se.EventGauntlet(None, ACCT)
     base = g._run(spec, mkt)[0]
@@ -223,7 +245,7 @@ def test_a_planted_edge_goes_through_and_noise_does_not(tmp_path):
     assert bad["verdict"] == "REJECT" and bad["furthest"] == "G1"
 
 
-@pytest.mark.parametrize("spec", specs(), ids=lambda s: s["family"])
+@pytest.mark.parametrize("spec", specs(), ids=name)
 def test_g0_checks_leakage_and_risk_for_every_family(mkt, spec):
     g = se.EventGauntlet(Zoo(mkt), ACCT)
     res = g.g0(spec, *g._run(spec, mkt))
