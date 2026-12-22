@@ -4,6 +4,9 @@ registered in specs/goldtrap_v1.json. Diagnostic only, gate G0 rejects the famil
 Usage, from the gauntlet folder:
   python runs/goldtrap/goldtrap_diag.py          gold M1 2010-2026 (opens 2024-2026 for this diagnostic)
   python runs/goldtrap/goldtrap_diag.py dry      a simulated market and a tiny grid, writes to a temp folder
+
+Each finished account is saved under partial/. The same command after an interruption picks up from
+there under the same ledger trial. The files are removed once the result is written.
 """
 import csv
 import datetime as dt
@@ -101,9 +104,9 @@ def big_moves(m, unit, k=5, hours=24):
     return out
 
 
-def main(dry=False):
+def main(dry=False, out_dir=None):
     doc = json.loads(SPEC.read_text())
-    out_dir = Path(tempfile.mkdtemp()) if dry else HERE
+    out_dir = Path(out_dir or tempfile.mkdtemp()) if dry else HERE
     res = {"run_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     g, n_starts = doc["grid"], doc["starts"]
     if dry:
@@ -117,9 +120,10 @@ def main(dry=False):
         if (HERE / "goldtrap_diag.json").exists():
             raise SystemExit("the registered diagnostic has been run")
         m = load("XAUUSD")
-        led = Ledger()
-        tid = led.new_trial(doc["ledger_spec"], spec_hash(doc["ledger_spec"]), None, 0, "many",
-                            "goldtrap_v1 diagnostic: whole grid, not promotable, no Sharpe")
+        led, h = Ledger(), spec_hash(doc["ledger_spec"])
+        unfinished = [x["id"] for x in led.trials() if x["hash"] == h and x["verdict"] is None]
+        tid = unfinished[-1] if unfinished else led.new_trial(
+            doc["ledger_spec"], h, None, 0, "many", "goldtrap_v1 diagnostic: whole grid, not promotable, no Sharpe")
         led.access(tid, "Z6")
         res["trial"], res["z6_fingerprint"] = tid, Zones.build(with_unseen=False).holdout_fingerprint()
     pause = masks(m, {"rollover_guard": True, "news_guard": False})[0]
@@ -139,8 +143,18 @@ def main(dry=False):
                years_covered=sorted(set(int(y) for y in year)), accounts=doc["accounts"])
     table, summ = [], {}
     clock = time.time()
+    part = out_dir / "partial"
+    part.mkdir(exist_ok=True)
+    stamp = [spec_hash(doc), len(m), float(t[-1]), n_starts, len(cs)]
     for mode in MODES:
         for acc in doc["accounts"]:
+            saved = part / f"{mode}_{acc['name']}.json"
+            old = json.loads(saved.read_text()) if saved.exists() else {}
+            if old.get("stamp") == stamp:
+                table += old["rows"]
+                summ[f"{mode}|{acc['name']}"] = old["summary"]
+                print(mode, acc["name"], "restored from", saved.name)
+                continue
             P = rows_for(cs, mode, acc["balance"])
             ev = year_runs(arr, t, P, st)
             full = rec.run_many(arr, P, [0] * len(P), [len(t)] * len(P))
@@ -171,6 +185,9 @@ def main(dry=False):
                 "best_cell_by_mean_12m": max(sel, key=lambda r: r["net_12m_mean"]),
                 "share_of_all_one_year_accounts": {k: float(v.mean()) for k, v in ev.items() if k != "net_pct"},
                 "ci95_by_start_year": {k: cluster_ci(v.mean(0), st_year) for k, v in ev.items() if k != "net_pct"}}
+            tmp = saved.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"stamp": stamp, "rows": sel, "summary": summ[f"{mode}|{acc['name']}"]}, default=float))
+            tmp.replace(saved)
             print(mode, acc["name"], f"{time.time() - clock:.0f}s", json.dumps(summ[f"{mode}|{acc['name']}"]["median_cell"]))
     with open(out_dir / "grid.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(table[0]))
@@ -227,6 +244,8 @@ def main(dry=False):
         led.gate(tid, "G0", False, {"martingale": True, "note": "lot multiplier above 1 is rejected by design"})
         led.finish(tid, "G0", "REJECT", 0.0, None, "martingale")
     (out_dir / "goldtrap_diag.json").write_text(json.dumps(res, indent=1, default=float))
+    for f in part.glob("*.json"):
+        f.unlink()
     print("written", out_dir, res["seconds"], "s")
     return res
 
