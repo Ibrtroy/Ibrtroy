@@ -1,0 +1,83 @@
+{
+ "note": "no profit is computed",
+ "simulated M5 n=5": {
+  "bars": 214272,
+  "breaks_here": 9710,
+  "breaks_lux": 10037,
+  "same_bar_and_side": 9258,
+  "share_of_lux_found_here": 0.9223871674803228,
+  "side_agrees_share_of_bars": 0.9632917477608666,
+  "blocks_same_candle": 8135,
+  "blocks_moved_by_the_width_filter": 805
+ },
+ "simulated M5 n=50": {
+  "bars": 214272,
+  "breaks_here": 1225,
+  "breaks_lux": 1346,
+  "same_bar_and_side": 1077,
+  "share_of_lux_found_here": 0.8001485884101041,
+  "side_agrees_share_of_bars": 0.9337013478297419,
+  "blocks_same_candle": 900,
+  "blocks_moved_by_the_width_filter": 148
+ },
+ "simulated M15 n=5": {
+  "bars": 71424,
+  "breaks_here": 3303,
+  "breaks_lux": 3418,
+  "same_bar_and_side": 3155,
+  "share_of_lux_found_here": 0.9230544177881802,
+  "side_agrees_share_of_bars": 0.9636142012497548,
+  "blocks_same_candle": 2798,
+  "blocks_moved_by_the_width_filter": 241
+ },
+ "simulated M15 n=50": {
+  "bars": 71424,
+  "breaks_here": 438,
+  "breaks_lux": 481,
+  "same_bar_and_side": 367,
+  "share_of_lux_found_here": 0.762993762993763,
+  "side_agrees_share_of_bars": 0.904747882663077,
+  "blocks_same_candle": 293,
+  "blocks_moved_by_the_width_filter": 64
+ },
+ "simulated M60 n=5": {
+  "bars": 17856,
+  "breaks_here": 836,
+  "breaks_lux": 883,
+  "same_bar_and_side": 744,
+  "share_of_lux_found_here": 0.8425821064552661,
+  "side_agrees_share_of_bars": 0.9251849361129791,
+  "blocks_same_candle": 635,
+  "blocks_moved_by_the_width_filter": 65
+ },
+ "simulated M60 n=50": {
+  "bars": 17856,
+  "breaks_here": 96,
+  "breaks_lux": 100,
+  "same_bar_and_side": 89,
+  "share_of_lux_found_here": 0.89,
+  "side_agrees_share_of_bars": 0.9736365693595836,
+  "blocks_same_candle": 70,
+  "blocks_moved_by_the_width_filter": 17
+ },
+ "simulated M240 n=5": {
+  "bars": 4464,
+  "breaks_here": 220,
+  "breaks_lux": 222,
+  "same_bar_and_side": 207,
+  "share_of_lux_found_here": 0.9324324324324325,
+  "side_agrees_share_of_bars": 0.9730033745781778,
+  "blocks_same_candle": 180,
+  "blocks_moved_by_the_width_filter": 19
+ },
+ "simulated M240 n=50": {
+  "bars": 4464,
+  "breaks_here": 26,
+  "breaks_lux": 28,
+  "same_bar_and_side": 23,
+  "share_of_lux_found_here": 0.8214285714285714,
+  "side_agrees_share_of_bars": 0.9671729544341009,
+  "blocks_same_candle": 16,
+  "blocks_moved_by_the_width_filter": 7
+ }
+}
