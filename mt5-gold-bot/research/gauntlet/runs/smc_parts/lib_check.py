@@ -1,6 +1,9 @@
 """Second method: my gaps and breaks against the open-source library smart-money-concepts.
 
 Usage: python -I runs/smc_parts/lib_check.py <path to smartmoneyconcepts/smc.py> [year] [minutes]
+       python -I runs/smc_parts/lib_check.py <path to smartmoneyconcepts/smc.py> full [year]
+`full` compares the breaks and order blocks of gauntlet/smc_full.py: the library is run again at every
+H1 and H4 close on the 300 bars before it, so it sees nothing later, and must create the same block.
 The library file is third-party code kept outside the repo. Nothing is installed, no P&L is computed.
 Every library label is moved to the bar where it could first be known, then compared bar by bar, and
 each break only the library has gets one reason.
@@ -8,6 +11,7 @@ each break only the library has gets one reason.
 import importlib.util
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +19,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
+from gauntlet import smc_full as sf  # noqa: E402
 from gauntlet import smc_parts as sp  # noqa: E402
 from gauntlet import smc_placebo as pb  # noqa: E402
 from gauntlet.market import load  # noqa: E402
@@ -94,6 +99,56 @@ def check(lib, m, tf):
                                                       "share_not_known_at_the_break": float(np.mean(np.array(wait) > 0))}}
 
 
+WINDOW = 300
+
+
+def blocks_at(job):
+    """(bar, side, candle, top, bottom) of every order block the library creates exactly at the last bar it sees."""
+    path, o, h, l, c, bars = job
+    lib, out = library(path), []
+    vol = np.r_[np.zeros(WINDOW), 1.0]                # it stores the breaking bar's volume in the block: the 1 marks new ones
+    for k in bars:
+        a = k - WINDOW
+        df = pd.DataFrame({"open": o[a:k + 1], "high": h[a:k + 1], "low": l[a:k + 1], "close": c[a:k + 1], "volume": vol})
+        ob = lib.ob(df, lib.swing_highs_lows(df, swing_length=N))
+        out += [(int(k), int(ob["OB"][x]), a + int(x), float(ob["Top"][x]), float(ob["Bottom"][x]))
+                for x in np.flatnonzero(ob["OBVolume"] == 1)]
+    return out
+
+
+def check_full(path, m, tf, pool):
+    b = sf.bars(m, tf)
+    bars = np.arange(WINDOW, len(b.c))
+    jobs = [(path, b.o, b.h, b.l, b.c, bars[i::8]) for i in range(8)]
+    theirs = {x for part in pool.map(blocks_at, jobs) for x in part}
+    st = sf.structure(b.h, b.l, b.c, N)
+    breaks = {(int(k), int(st["brk"][k])) for k in np.flatnonzero(st["brk"]) if k >= WINDOW}
+    mine = set()
+    for s in (1, -1):
+        g = sf.legs(*sf.flip(b, s), st if s > 0 else sf.mirror(st), 60)
+        for k, c, near, far in zip(g["k"], g["b"], g["ob_top"], g["ob_bot"]):
+            top, bot = (near, far) if s > 0 else (-far, -near)
+            if k >= WINDOW:
+                mine.add((int(k), s, int(c), float(np.float32(top)), float(np.float32(bot))))
+    dropped = 0
+    for k, s, *_ in theirs - mine:                    # my leg needs one more bar that does not trade its low
+        c = max(range(st["hi_i"][k] + 1, k), key=lambda i: (-b.l[i], i)) if s > 0 else max(range(st["lo_i"][k] + 1, k), key=lambda i: (b.h[i], i))
+        dropped += k + 1 == len(b.c) or (b.l[k + 1] < min(b.l[c], b.l[k]) if s > 0 else b.h[k + 1] > max(b.h[c], b.h[k]))
+    return {"bars": len(bars), "library_blocks": len(theirs), "my_breaks": len(breaks),
+            "same_breaks": breaks == {x[:2] for x in theirs}, "my_blocks": len(mine), "identical_blocks": len(mine & theirs),
+            "only_mine": len(mine - theirs), "only_library_next_bar_traded_the_low": int(dropped),
+            "not_explained": len(theirs - mine) - int(dropped)}
+
+
+def main_full(path, year="2017"):
+    gold = load("XAUUSD").between(f"{year}-01-01", f"{int(year) + 1}-01-01")
+    with ProcessPoolExecutor(4) as pool:
+        out = {f"gold_{year}_{tf}min": check_full(path, gold, tf, pool) for tf in (60, 240)}
+        out["simulated_60min"] = check_full(path, pb.random_market(200, seed=9), 60, pool)
+    (HERE.parent / "smc_full" / "library_check.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
 def main(path, year="2017", tf=None):
     lib, out = library(path), {}
     gold = load("XAUUSD").between(f"{year}-01-01", f"{int(year) + 1}-01-01")
@@ -107,4 +162,7 @@ def main(path, year="2017", tf=None):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    main(*sys.argv[1:4])
+    if sys.argv[2:3] == ["full"]:
+        main_full(sys.argv[1], *sys.argv[3:4])
+    else:
+        main(*sys.argv[1:4])

@@ -1,4 +1,4 @@
-"""The other complete SMC strategies (S2, S3, S4, SMC-X) and the gauntlet adapter for all of them.
+"""The other complete SMC strategies (S2, S3, S4, SMC-X, F1) and the gauntlet adapter for all of them.
 
 S2 = the four conditions named in the videos plus the written rules of Al-murad's Test 2:
 an H1 order block in the direction of the H4 trend, bought only in discount and sold only in
@@ -7,12 +7,14 @@ just behind the block, target at the nearest opposing liquidity that pays at lea
 Its repair (specs/smc_repair_v1.json) swaps the block for an H1 fair value gap (`zone`) and keeps
 the stop at least one H1 ATR away (`min_stop_atr`).
 S3 and S4 = the confluence rule sets of smc_conf.py.
+F1 = the complete original structure of smc_full.py, the only one that enters with limit orders.
 SMC-X = one trigger that beat its placebo, traded exactly as it was measured, plus the filters
 that passed on the same timeframe. Rules and numbers are frozen in specs/smc_published_v1.json.
 
 Everything is planned on closed bars, sized at a fixed share of the starting equity, and filled
-at the next open. One position at a time. Signals are computed separately on each piece of the
-market (see smc_gold.segments), so nothing leaks across a hole or a rescaled year.
+at the next open, or at the limit of an order that price trades through. One position at a time.
+Signals are computed separately on each piece of the market (see smc_gold.segments), so nothing
+leaks across a hole or a rescaled year.
 """
 from __future__ import annotations
 
@@ -22,6 +24,7 @@ import numpy as np
 from numba import njit
 
 from . import smc_conf as cf
+from . import smc_full as sf
 from . import smc_gold as sg
 from . import smc_parts as sp
 from .engine import stats
@@ -167,8 +170,8 @@ def x_signals(m: Market, spec: dict, slip: float) -> dict:
 # ------------------------------------------------------------------ one position at a time
 
 @njit(cache=True)
-def _execute(o, h, l, c, spr, j, side, sl, tp, dist, end, risk_usd, slip, delay, contract):
-    rows = np.zeros((len(j), 10))
+def _execute(o, h, l, c, spr, j, side, sl, tp, dist, end, limit, risk_usd, slip, delay, contract):
+    rows, used = np.zeros((len(j), 10)), np.zeros(len(j), np.int64)
     n = busy = gapped = 0
     free = -1
     r = np.zeros(13)
@@ -177,30 +180,40 @@ def _execute(o, h, l, c, spr, j, side, sl, tp, dist, end, risk_usd, slip, delay,
         if i < free or i >= end[x]:
             busy += 1
             continue
-        price = o[i] + spr[i] + slip if s > 0 else o[i] - slip
+        rests = delay == 0 and not np.isnan(limit[x])             # a late limit is a market order
+        price = limit[x] if rests else (o[i] + spr[i] + slip if s > 0 else o[i] - slip)
         risk, gain = (price - sl[x]) * s, (tp[x] - price) * s
         if risk <= 0 or gain <= 0:
             gapped += 1
             continue
-        _one(o, h, l, c, spr, s, i, price, sl[x], gain / risk, slip, end[x], False, r)
+        _one(o, h, l, c, spr, s, i, price, sl[x], gain / risk, slip, end[x], rests, r)
         out, why = int(r[3]), int(r[9])
         qty = risk_usd / dist[x]
         pnl = (r[7] - price) * s * qty
         row = rows[n]
         row[0], row[1], row[2], row[3], row[4], row[5] = i, out, s, 1, qty / contract, pnl
         row[6], row[7], row[8] = min(-r[11] * risk * qty, pnl), (2, 1, 3)[why - 1], price
-        row[9] = qty * (slip + (spr[i] if s > 0 else spr[out]) + (slip if why != 2 else 0.0))
+        row[9] = qty * ((0.0 if rests else slip) + (spr[i] if s > 0 else spr[out]) + (slip if why != 2 else 0.0))
+        used[n] = x
         n += 1
         free = out if why == 3 else out + 1                      # a time exit frees that minute's open
-    return rows[:n], busy, gapped
+    return rows[:n], used[:n], busy, gapped
+
+
+def fill(m: Market, sig: dict, risk_usd: float, slip: float, delay: int = 0):
+    """Trades, the signal each one came from, and how many signals were skipped. `sig["price"]`, if
+    there, holds the limit of each order."""
+    order = np.argsort(sig["j"], kind="stable")
+    sig = dict(sig, price=sig.get("price", np.full(len(order), np.nan)))
+    rows, used, busy, gapped = _execute(m.o, m.h, m.l, m.c, m.spr, *(sig[k][order] for k in ("j", "side", "sl", "tp", "dist",
+                                                                                            "end", "price")),
+                                        float(risk_usd), float(slip), int(delay), float(m.contract))
+    return rows, order[used], {"in_a_trade": busy, "gapped": gapped}
 
 
 def execute(m: Market, sig: dict, risk_usd: float, slip: float, delay: int = 0):
-    order = np.argsort(sig["j"], kind="stable")
-    rows, busy, gapped = _execute(m.o, m.h, m.l, m.c, m.spr, *(sig[k][order] for k in ("j", "side", "sl", "tp", "dist",
-                                                                                      "end")),
-                                  float(risk_usd), float(slip), int(delay), float(m.contract))
-    return rows, rows[:, 5] / risk_usd, {"in_a_trade": busy, "gapped": gapped}
+    rows, _, skipped = fill(m, sig, risk_usd, slip, delay)
+    return rows, rows[:, 5] / risk_usd, skipped
 
 
 def pieces(m: Market):
@@ -211,24 +224,26 @@ def pieces(m: Market):
 
 
 def run_event(spec: dict, m: Market, account: dict, *, spread_mult=1.0, slip_mult=1.0, delay=0):
-    """Backtest S2, S3, S4 or SMC-X on one M1 market. Returns (rows, stats, extra) like run_smc."""
+    """Backtest S2, S3, S4, SMC-X or F1 on one M1 market. Returns (rows, stats, extra) like run_smc."""
     risk, slip = account["risk_pct"] * account["equity"], account["slip"] * slip_mult
     if spread_mult != 1.0:
         m = m.with_prices(m.o, m.h, m.l, m.c, m.spr * spread_mult)
     parts = []
     for off, piece in pieces(m):
         s = {"smc_s2": lambda: s2_signals(piece, spec["params"]), "smc_x": lambda: x_signals(piece, spec, slip),
-             "smc_conf": lambda: _pack(*cf.signals(piece, spec))}[spec["family"]]()
+             "smc_conf": lambda: _pack(*cf.signals(piece, spec)), "smc_full": lambda: sf.setups(piece, spec, slip)}[spec["family"]]()
         parts.append({k: v + off if k in ("j", "end") else v for k, v in s.items()})
     sig = {k: np.concatenate([q[k] for q in parts]) for k in parts[0]}
-    rows, r, skipped = execute(m, sig, risk, slip, delay)
+    rows, used, skipped = fill(m, sig, risk, slip, delay)
+    r = rows[:, 5] / risk
     st = stats(rows, account["equity"])
     st.update(r_stats(r))
-    at = np.searchsorted(np.sort(sig["j"]), rows[:, 0] - delay)
-    order = np.argsort(sig["j"], kind="stable")
-    return rows, st, {"r": r, "veto": dict(signals=int(len(sig["j"])), **skipped), "tp": sig["tp"][order][at],
-                      "sl": sig["sl"][order][at],
-                      "exits": {EXIT[k]: int((rows[:, 7] == k).sum()) for k in EXIT if (rows[:, 7] == k).any()}}
+    out = {"r": r, "veto": dict(signals=int(len(sig["j"])), **skipped), "tp": sig["tp"][used], "sl": sig["sl"][used],
+           "exits": {EXIT[k]: int((rows[:, 7] == k).sum()) for k in EXIT if (rows[:, 7] == k).any()}}
+    if "reached" in sig:
+        out["reached"] = dict(zip(("legs", *sf.STAGES), sig["reached"].sum(0).tolist()))
+        out["detail"] = {k[2:]: v[used] for k, v in sig.items() if k.startswith("d_")}
+    return rows, st, out
 
 
 # ------------------------------------------------------------------ random baselines (G2)
@@ -250,6 +265,8 @@ def entry_table(spec: dict, m: Market) -> dict:
         if spec["family"] == "smc_gold":
             e = sg.ema_known(piece.t[f.first], f.c, int(round(spec["params"]["ema"])))
             side = np.nan_to_num(np.sign(piece.o[f.first] - e)[1:]).astype(np.int64)
+        elif spec["family"] == "smc_full":                        # the strategy's own H4 side
+            side = sf.zone_side(piece, sf.bars(piece, 5), 240, spec["params"]["n"])[2][:-1]
         else:
             side = f.trend[:-1]
         ok = np.isfinite(f.atr[:-1])
@@ -264,7 +281,7 @@ def entry_table(spec: dict, m: Market) -> dict:
 
 def profile(spec, rows, extra, tab) -> dict:
     """The strategy's own trades as (bar, stop distance in ATR, target in R), for resampling."""
-    bar = np.searchsorted(tab["j"], rows[:, 0])
+    bar = np.searchsorted(tab["j"], rows[:, 0], side="right") - 1    # the bar that holds the entry
     if spec["family"] == "smc_gold":
         rr = np.full(len(rows), float(spec["params"]["rr"]))
     else:
@@ -294,7 +311,7 @@ def random_trades(m, tab, bar, side, dist, rr, hold, slip):
 # ------------------------------------------------------------------ the adapter
 
 class EventGauntlet(SMCGauntlet):
-    """Gates G0-G12 for smc_gold, smc_s2, smc_conf and smc_x. Same thresholds as every other candidate."""
+    """Gates G0-G12 for smc_gold, smc_s2, smc_conf, smc_full and smc_x. Same thresholds as every other candidate."""
 
     def _run(self, spec, m, **kw):
         if spec["family"] == "smc_gold":
@@ -333,6 +350,7 @@ class EventGauntlet(SMCGauntlet):
                        "smc_s2": (("min_rr", "buffer", "max_age", "sweep_atr"), ("n",)),
                        "smc_conf": (("body_atr", "tol_atr", "lo_pct", "hi_pct", "max_age", "buffer", "stop_atr", "rr",
                                      "min_rr", "hold"), ("n", "window", "max_gap")),
+                       "smc_full": (("discount", "tol", "buffer", "min_rr", "wait", "max_age"), ("n", "n5")),
                        "smc_x": (("stop_atr", "target_atr", "hold", "sweep_atr", "max_age"), ("n",))}[spec["family"]]
         p, out = spec["params"], []
         scale, step = (tuple(k for k in keys if k in p) for keys in (scale, step))

@@ -1,0 +1,265 @@
+{
+ "name": "smc_full_v1",
+ "created_utc": "2026-12-22T11:13:23+00:00",
+ "status": "written before any run on market data. The code was checked on hand-drawn and simulated prices only.",
+ "question": "Does the complete original SMC structure, traded mechanically on gold, earn anything after costs?",
+ "allowed_by": "the user's request of 2026-12-22 (videos are illustration, take the original concept, decide entry and exit, backtest the complete structure) and the approved plan of the same day: two trials (F1 and one repair F1R) of the 4 left in the limit of 8, six part checks, 2020-2023 once for each that reaches G7, three other markets for comparison. 2024-2026 stays closed.",
+ "account": {
+  "name": "acct_10k_r1",
+  "equity": 10000,
+  "risk_pct": 0.01,
+  "lot": 0.01,
+  "slip": 0.05,
+  "dd_cap": 0.2,
+  "risk_lock": {
+   "sl_pct": 0.02,
+   "daily_dd_pct": 0.04
+  }
+ },
+ "account_zones_gates": "as in smc_published_v1: 1% of $10,000 per trade, gold 2010-2019 without the stress windows (years rescaled to today's price), then G0-G12 in order with unchanged thresholds, G12 as amended in A2. Swap is not modelled: long holds are flattered.",
+ "rules": {
+  "note": "buy side; a sell is the same with prices upside down. 'Known' = the close at which the fact can first be used.",
+  "1 structure": {
+   "rule": "swing high = highest high of the window q-4..q+5, swing low likewise; swings alternate, the more extreme of two in a row stays. Break = first close above the last swing high. BOS if the low of the leg is above the swing low before the broken high, CHoCH if below",
+   "known": "5 closes after the swing; the break at its close",
+   "source": "github.com/joshyattridge/smart-money-concepts 0.0.27 swing_highs_lows, bos_choch(close_break=True), ob"
+  },
+  "2 side": {
+   "rule": "direction of the last break on H4",
+   "known": "H4 close",
+   "source": "the library's break; ICT, High probability daytrade setups (month 8): the direction of the daily or H4 chart comes first"
+  },
+  "3 zone": {
+   "rule": "a leg that broke structure on H4, or on H1 in the H4 direction, whose own timeframe still points up, and that left at least one open three-candle gap. The leg starts at its order block: the candle with the lowest low between the broken high and the break (the last one on ties). A gap counts if its middle candle closes up, belongs to the leg, and no later low has touched it. The zone is the order block (whole candle) or one of these gaps",
+   "known": "close of the bar after the break, when the gap of the breaking candle is complete",
+   "source": "github.com/joshyattridge/smart-money-concepts 0.0.27 ob, fvg. Joining them is my decision"
+  },
+  "4 cheap half": {
+   "rule": "only a zone whose near edge lies at or below 50% of the leg (low to highest high so far) counts; the highest such edge is the zone",
+   "known": "every M5 close",
+   "source": "github.com/joshyattridge/smart-money-concepts 0.0.27 retracements; ICT, equilibrium lesson https://www.youtube.com/watch?v=qC0LogyIk2I"
+  },
+  "5 liquidity": {
+   "rule": "on the way down price trades for the first time below yesterday's low (UTC day, a short Sunday belongs to Monday), the Asia low (20:00-24:00 New York), the London low (02:00-05:00) or two equal M5 swing lows. A new high of the leg restarts the pullback and forgets it. It must have happened by the close of the confirming M5 bar",
+   "known": "M5 close",
+   "source": "github.com/joshyattridge/smart-money-concepts 0.0.27 previous_high_low, sessions, liquidity; ICT, liquidity runs (month 1)"
+  },
+  "6 confirmation": {
+   "rule": "after the M5 bar that touches the zone, a later M5 bar closes above the last M5 swing high (same swing rule)",
+   "known": "M5 close",
+   "source": "ICT 2022 model https://www.youtube.com/watch?v=kNlySn81dmo"
+  },
+  "7 entry": {
+   "rule": "buy limit at the near edge of the newest open M5 gap whose middle candle lies between the pullback low and the breaking bar, placed at the close of the bar after the break, valid 48 M5 bars. Filled only if the ask trades at least the slippage below the limit; the fill is the limit. One order per leg waits at a time; after a dead order the leg may give another",
+   "known": "M5 close; fills minute by minute",
+   "source": "ICT 2022 model; 48 bars are my decision"
+  },
+  "8 stop": {
+   "rule": "lowest low of the pullback minus 0.1 ATR(14, M5)",
+   "known": "when the order is placed",
+   "source": "ICT, trade plans of models 1-7: 'below this low minus' a few pips; 0.1 ATR is my decision"
+  },
+  "9 target": {
+   "rule": "the nearest live level that pays at least 2R (yesterday's high, Asia high, London high, last pair of equal M5 highs), otherwise the high of the leg. Below 2R there is no trade",
+   "known": "when the order is placed",
+   "source": "liquidity as target: ICT 2022 model. Nearest and 2R are my decision (ICT asks for 3 to 1 in https://www.youtube.com/watch?v=mjVHmE1gVMg)"
+  },
+  "10 cancel": {
+   "rule": "the low of the leg trades, H4 or the zone's timeframe turns, the high of the leg trades after the zone was touched, the target trades before the fill, or 60 bars of the zone's timeframe have passed since the break. An open trade leaves after 7,200 traded minutes (about 5 days)",
+   "known": "M5 close; the target minute by minute",
+   "source": "mitigation in github.com/joshyattridge/smart-money-concepts 0.0.27 ob; ages are my decision"
+  },
+  "11 hours": {
+   "rule": "the order is placed at an M5 close in 02:00-05:00 or 07:00-10:00 New York",
+   "known": "M5 close",
+   "source": "sessions of the library; ICT 2022 model gives 07:00-10:00 for currencies"
+  },
+  "position": "one at a time; H4 before H1 and the youngest leg first when two fill in the same minute; an order that fills while a trade is open is lost; one filled trade per leg; 1% risk"
+ },
+ "numbers_that_are_my_decision": {
+  "swing length": "5 on H4, H1 and M5 (the library's default is 50)",
+  "equal lows": "two last swing lows within 0.1 ATR(14, M5)",
+  "ATR": "mean of 14 true ranges"
+ },
+ "changes_since_the_plan": [
+  "A leg and an M5 move are read one bar after their break, so the gap left by the breaking candle itself counts. The throwaway draft ignored it. Source: the 2022 lesson looks for the gap inside the displacement that breaks the structure",
+  "A gap must still be open when it is used",
+  "A waiting order dies when H4 or the zone's timeframe turns. The draft forgot it"
+ ],
+ "sources_that_disagree": [
+  "stop: ICT's trade plans of models 1-7 put it 5 to 25 pips below the low; his 2022 lesson alone uses the low of the first of the three gap candles, which is tighter. The plans are followed",
+  "order block: ICT names the lowest down-close candle with the largest body near support, valid once its high is traded; the library takes the candle with the lowest low before the break. The library is followed",
+  "London window: one ICT lesson says 01:00-05:00 New York (https://www.youtube.com/watch?v=_2nUKLAD9ig), another shows 02:00-05:00 (https://www.youtube.com/watch?v=JpV-J31mxhg), and ict-backtest uses 02:00-05:00. The approved plan's 02:00-05:00 is kept",
+  "equal lows: the library uses 1% of the range of the whole file, which looks into the future. Replaced by 0.1 ATR"
+ ],
+ "ladder": {
+  "rule": "count filled trades on gold 2010-2019 for a, then b, then c, and print nothing else. The first one with 150 or more is F1. Below 150 in c: stop, no profit figure is computed",
+  "a": {
+   "title": "all 11 rules",
+   "spec": {
+    "family": "smc_full",
+    "symbol": "XAUUSD",
+    "tf": 5,
+    "rung": "a",
+    "extra_trials": 26,
+    "rules": {
+     "h4_side": true,
+     "need_gap": true,
+     "ob": true,
+     "fvg": true,
+     "liquidity": true,
+     "confirm": true,
+     "hours": true
+    },
+    "params": {
+     "n": 5,
+     "n5": 5,
+     "discount": 0.5,
+     "tol": 0.1,
+     "buffer": 0.1,
+     "min_rr": 2.0,
+     "wait": 48,
+     "max_age": 60,
+     "horizon": 7200
+    }
+   }
+  },
+  "b": {
+   "title": "a without the hours",
+   "spec": {
+    "family": "smc_full",
+    "symbol": "XAUUSD",
+    "tf": 5,
+    "rung": "b",
+    "extra_trials": 26,
+    "rules": {
+     "h4_side": true,
+     "need_gap": true,
+     "ob": true,
+     "fvg": true,
+     "liquidity": true,
+     "confirm": true,
+     "hours": false
+    },
+    "params": {
+     "n": 5,
+     "n5": 5,
+     "discount": 0.5,
+     "tol": 0.1,
+     "buffer": 0.1,
+     "min_rr": 2.0,
+     "wait": 48,
+     "max_age": 60,
+     "horizon": 7200
+    }
+   }
+  },
+  "c": {
+   "title": "b, the leg needs no gap, reward from 1.5R",
+   "spec": {
+    "family": "smc_full",
+    "symbol": "XAUUSD",
+    "tf": 5,
+    "rung": "c",
+    "extra_trials": 26,
+    "rules": {
+     "h4_side": true,
+     "need_gap": false,
+     "ob": true,
+     "fvg": true,
+     "liquidity": true,
+     "confirm": true,
+     "hours": false
+    },
+    "params": {
+     "n": 5,
+     "n5": 5,
+     "discount": 0.5,
+     "tol": 0.1,
+     "buffer": 0.1,
+     "min_rr": 1.5,
+     "wait": 48,
+     "max_age": 60,
+     "horizon": 7200
+    }
+   }
+  }
+ },
+ "order_of_work": [
+  "library: breaks and order blocks on H1 and H4 against the library on gold 2017 (runs/smc_parts/lib_check.py full), no profit",
+  "parity: fast code against a robot that receives one minute at a time, gold 2017 and 2019, no profit printed",
+  "count",
+  "F1 through the gates, one ledger trial",
+  "if F1 fails before G7: six part checks, then at most one repair F1R, one ledger trial",
+  "other markets, once"
+ ],
+ "gates": {
+  "adaptations": "G2: random entries at M5 opens of the same New York hours with the same stops in ATR(M5) and the same targets in R, random side and H4 side; they pay the slippage that a limit entry does not, which helps F1 a little. G4: a market order one minute after the minute in which the limit was filled, same stop and target. G5: discount, equal-low tolerance, buffer, minimum reward, order life and leg life x0.8 and x1.2, both swing lengths +-1",
+  "extra_trials": "26 = the parts tests read before this file was written. F1R adds the six part checks: 32"
+ },
+ "verdicts": {
+  "fewer than 150 trades": "not proven, stop",
+  "profit factor below 1.0 after costs": "rejected by evidence, one repair",
+  "above 1.0 but fails in G1-G6": "not proven, one repair",
+  "fails on 2020-2023 (G7)": "rejected by evidence, stop, no repair",
+  "fails in G8-G12": "not proven, reason shown, no robot",
+  "passes G0-G12": "survived G0-G12; overfit-auditor, then ask the user for 2024-2026 once, then demo",
+  "F1 and F1R both fail": "SMC on gold is closed"
+ },
+ "part_checks": {
+  "on": "gold 2010-2019, same engine and account, F1 with one part removed",
+  "h4_side": "H1 legs may trade against H4",
+  "liquidity": "no level has to be taken",
+  "confirm": "no M5 break: the first open M5 gap after the touch gives the order",
+  "discount": "the zone may lie anywhere in the leg",
+  "ob": "gaps only",
+  "fvg": "order blocks only, and the leg needs no gap; the M5 entry gap stays",
+  "reported": "trades, profit factor, net mean R with standard error, and the net mean R of the trades that the part had rejected",
+  "repair_rule": "among the removals that leave at least 150 trades, the one with the highest net mean R, if that is higher than F1's. If none is, there is no repair. Nothing else changes, and the repair's own file is committed before it is judged",
+  "luck": "on eight simulated markets without any edge the best of the six beat its base by 0.12R on average"
+ },
+ "other_markets": {
+  "markets": "Nasdaq 100 and S&P 500 index CFDs 2016-2019, Bitcoin 2018-2019, Dukascopy M1",
+  "rules": "F1 (and F1R if it exists) unchanged, slippage 0.2 of the median spread",
+  "use": "comparison only, cannot change the verdict on gold"
+ },
+ "described_without_judging": [
+  "the run without spread and slippage",
+  "share of trades that reach +1R, +2R and +3R before the stop, against 1/2, 1/3 and 1/4 of a fair coin",
+  "random entries of G2, also when an earlier gate failed",
+  "by year, side, zone timeframe, BOS or CHoCH"
+ ],
+ "example_charts": "six trades of F1 drawn by numpy default_rng(2026).choice, whatever their result",
+ "known_before_the_run": {
+  "simulated": "eight ten-year random markets without edge or costs, final code",
+  "a": {
+   "trades": "165 to 197",
+   "mean_r_before_costs": 0.057,
+   "standard_error": 0.051,
+   "winners": 0.25,
+   "sd_r": 1.93
+  },
+  "b": {
+   "trades": "308 to 334",
+   "mean_r_before_costs": -0.027,
+   "standard_error": 0.039,
+   "winners": 0.22,
+   "sd_r": 1.97
+  },
+  "c": {
+   "trades": "407 to 438",
+   "mean_r_before_costs": 0.004,
+   "standard_error": 0.032,
+   "winners": 0.26,
+   "sd_r": 1.87
+  },
+  "meaning": "about 17 to 33 trades a year, three of four lose. With 170 trades the standard error is 0.15R, so only an edge of about 0.3 to 0.4R per trade can be told from luck. With no edge at all, a gets above profit factor 1.0 after costs in about 4 of 10 cases and above 1.15 in about 1 of 7 [analysis]"
+ },
+ "evidence_from_others": [
+  "github.com/truongxxxx/ict-backtest (2b1a050): 79 ICT rule sets on S&P and Nasdaq CFDs 2014-2026, none made money after costs; the 2022 model had profit factor 0.87 and 0.74",
+  "tradingview.com/script/Doc312Ae: 2022 model on 12 markets with gold, 2021-2025, M5 -0.08R in 14,009 trades after costs",
+  "own work: Strategy A (2022 model without order block) profit factor 1.315 on 2010-2019 and 0.865 on 2020-2023"
+ ],
+ "expectation": "[analysis] F1 passing every gate: nearly impossible (below 5%). Profit factor above 1.0 after costs on 2010-2019: unlikely (20-45%)",
+ "code": "gauntlet/smc_full.py, gauntlet/smc_exec.py, runs/smc_full/run_full.py; second implementation tests/ref_smc_full.py; tests/test_smc_full.py"
+}
