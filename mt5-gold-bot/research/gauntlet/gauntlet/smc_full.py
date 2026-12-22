@@ -224,7 +224,8 @@ def chain(low, run, ob_top, ob_bot, at, gap_top, gap_bot, start, stop, o, h, l, 
         touched = order = False
         confirmed = touch = low_bar = placed = gap_bar = break_bar = -1
         lowest = limit = sl = tp = zone_top = zone_bot = np.nan
-        kind = target_kind = 0
+        kind = target_kind = had = swept = 0
+        floor = np.inf                                               # lowest low since the leg was read: it uses up the gaps
         for j in range(start[z], stop[z] + 1):
             if order:
                 filled = -1
@@ -239,7 +240,7 @@ def chain(low, run, ob_top, ob_bot, at, gap_top, gap_bot, start, stop, o, h, l, 
                     seen[z, 6] = 1
                     row = out[n]
                     row[0], row[1], row[2], row[3], row[4], row[5], row[6] = z, filled, limit, sl, tp, target_kind, high
-                    row[7], row[8], row[9], row[10] = zone_top, zone_bot, kind, taken
+                    row[7], row[8], row[9], row[10] = zone_top, zone_bot, kind, swept
                     row[11], row[12], row[13], row[14], row[15] = touch, low_bar, break_bar, gap_bar, placed
                     n += 1
                     break
@@ -256,11 +257,12 @@ def chain(low, run, ob_top, ob_bot, at, gap_top, gap_bot, start, stop, o, h, l, 
                     edge, zone_bot, kind = ob_top[z], ob_bot[z], BLOCK
                 if fvg:
                     for g in range(at[z], at[z + 1]):
-                        if gap_top[g] <= half and gap_top[g] > edge:
+                        if gap_top[g] <= half and edge < gap_top[g] < floor:
                             edge, zone_bot, kind = gap_top[g], gap_bot[g], GAP
                 if l[j] <= edge:
                     touched, zone_top, touch, low_bar, lowest = True, edge, j, j, l[j]
                     seen[z, 0] = 1
+                floor = min(floor, l[j])
             else:
                 if h[j] >= high:
                     break
@@ -272,23 +274,25 @@ def chain(low, run, ob_top, ob_bot, at, gap_top, gap_bot, start, stop, o, h, l, 
                     if f >= 0:
                         seen[z, 3] = 1
                         price, s = l[f + 1], lowest - buffer * atr[j]
-                        need, goal, what = price + min_rr * (price - s), high, up.shape[0]
+                        need, goal, what = price + min_rr * (price - s), np.inf, up.shape[0]
                         for x in range(up.shape[0]):
                             v = up[x, j]
                             if v >= need and v > h[j] and v < goal:
                                 goal, what = v, x
+                        if what == up.shape[0]:                      # no live level pays: the high of the leg
+                            goal = high
                         if goal >= need:
                             seen[z, 4] = 1
                             if hours[j]:
                                 seen[z, 5] = 1
                                 order, limit, sl, tp, target_kind = True, price, s, goal, what
-                                placed, gap_bar, break_bar = j, f, confirmed
+                                placed, gap_bar, break_bar, swept = j, f, confirmed, had
                 confirmed = -1
                 if taken:
                     seen[z, 1] = 1
                 if not order and (brk[j] == 1 or not confirm) and (taken or not liquidity):
                     seen[z, 2] = 1
-                    confirmed = j
+                    confirmed, had = j, taken                        # `had` = the liquidity that qualified the order
     return out[:n], seen
 
 

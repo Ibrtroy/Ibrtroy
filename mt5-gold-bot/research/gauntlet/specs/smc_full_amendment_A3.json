@@ -1,0 +1,85 @@
+{
+ "amendment": "A3",
+ "amends": "specs/smc_full_v1.json",
+ "created_utc": "2026-12-22T11:36:51+00:00",
+ "status": "written after F1 (trial 953), its six part checks and the three other markets had been read, and before any corrected run on market data",
+ "why": "The code did two things that the registered words do not say. The words stay as they are, the code is changed to follow them.",
+ "how_it_was_found": "By drawing the six random example trades. Trade 5 sold from an H4 gap that price had filled completely nine days before. Every sentence of the registration was then read against the code.",
+ "corrections": [
+  {
+   "rule": "3 zone",
+   "words": "'no later low has touched it' and 'a gap must still be open when it is used'",
+   "what_the_code_did": "it looked for later lows only until one bar after the break. A gap that lay in the expensive half could be traded through, and came back as a zone once the leg had grown",
+   "size": "24 of the 181 trades of F1, nine of them from a gap that had been filled completely",
+   "now": "the first M5 low at its edge uses a gap up"
+  },
+  {
+   "rule": "9 target",
+   "words": "'the nearest live level that pays at least 2R, otherwise the high of the leg'",
+   "what_the_code_did": "the high of the leg was a ceiling. A live level above it was never the target, and a setup whose leg high paid less than 2R was refused although such a level paid more",
+   "size": "not looked at on gold before this file. Rare on simulated markets: 2 of 193 trades",
+   "now": "the high of the leg is the target only if no live level pays"
+  },
+  {
+   "rule": "description only",
+   "what_the_code_did": "the trade list named the liquidity taken until the fill",
+   "now": "until the confirming close, which is what qualified the order. Changes no trade"
+  }
+ ],
+ "why_no_check_saw_it": "The fast code and the slow robot were written by the same reader and shared the misreading, so they agreed on 18 of 18 comparisons. A third check now reads every single trade against 24 sentences of the registration from the minutes alone (tests/audit_smc_full.py). On simulated markets it finds the gap error in 55 of 455 trades of the old code and nothing in the corrected one.",
+ "known_when_this_was_written": {
+  "F1 before the correction": "181 trades, profit factor 1.199, +0.141R per trade (standard error 0.135), fails G1 on the annual return",
+  "its zones": "24 trades from a gap touched before -0.090R, 100 from an untouched gap +0.130R, 57 from an order block +0.257R",
+  "what_that_means": "the first correction takes out trades already known to be below average, so the number will look better by construction. That is not new evidence for the strategy",
+  "second correction": "its effect on the result is not known"
+ },
+ "simulated_markets_without_edge": {
+  "what": "eight ten-year random markets, no costs, corrected code",
+  "a": {
+   "trades": "156 to 189",
+   "mean_r": 0.042,
+   "standard_error": 0.052,
+   "winners": 0.25,
+   "sd_r": 1.92,
+   "luck_after_costs_pf_above_1": 0.41,
+   "luck_after_costs_pf_above_1.15": 0.16
+  },
+  "b": {
+   "trades": "283 to 319",
+   "mean_r": -0.045,
+   "standard_error": 0.04,
+   "winners": 0.22,
+   "sd_r": 1.97,
+   "luck_after_costs_pf_above_1": 0.39,
+   "luck_after_costs_pf_above_1.15": 0.11
+  },
+  "c": {
+   "trades": "390 to 420",
+   "mean_r": -0.002,
+   "standard_error": 0.033,
+   "winners": 0.26,
+   "sd_r": 1.87,
+   "luck_after_costs_pf_above_1": 0.37,
+   "luck_after_costs_pf_above_1.15": 0.07
+  }
+ },
+ "order_of_work": [
+  "count a, then b, then c on gold 2010-2019 with the same ladder, no profit",
+  "parity with the slow robot (gold 2017 and 2019) and the 24 sentences on every trade (gold 2010-2019), no profit. Any difference stops the work",
+  "F1 through the same gates, a ledger trial of its own",
+  "if it fails before G7: the six part checks and the same repair rule, at most one repair",
+  "the three other markets, for comparison"
+ ],
+ "extra_trials": 32,
+ "extra_trials_are": "the 26 of the registration and the six part checks read since. The first F1 is in the ledger itself",
+ "unchanged": [
+  "every rule and number",
+  "the ladder",
+  "gates and thresholds",
+  "the table of verdicts",
+  "the repair rule",
+  "2024-2026 stays closed, 2020-2023 opens only at G7"
+ ],
+ "how_it_is_read": "The corrected run answers the registered question and replaces the first one. Both are reported. The first run stays in the ledger and in runs/smc_full/first_run",
+ "budget": "the user allowed F1 and one repair within a limit of 8 SMC trials. This run is the 6th. A repair, if the rule names one, would be the 7th"
+}

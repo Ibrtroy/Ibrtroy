@@ -134,13 +134,12 @@ class Leg:
         low_bar = min(range(q + 1, k), key=lambda i: (at(i)[2], -i))
         self.low = min(at(i)[2] for i in range(low_bar, k + 1))
         self.run = max(at(i)[1] for i in range(low_bar + 1, k + 2))
-        self.zones = [at(low_bar)[1]] if rules["ob"] else []
+        self.block = [at(low_bar)[1]] if rules["ob"] else []
         gaps = [at(i + 1)[2] for i in range(max(low_bar, 1), k + 1)
                 if at(i - 1)[1] < at(i + 1)[2] and at(i)[3] > at(i)[0]
                 and all(at(r)[2] > at(i + 1)[2] for r in range(i + 2, k + 2))]
-        if rules["fvg"]:
-            self.zones += gaps
-        self.valid = at(k + 1)[2] >= self.low and bool(self.zones) and (bool(gaps) or not rules["need_gap"])
+        self.gaps = gaps if rules["fvg"] else []                   # those that are still open
+        self.valid = at(k + 1)[2] >= self.low and bool(self.block + self.gaps) and (bool(gaps) or not rules["need_gap"])
         self.chart, self.s, self.k = chart, s, k
         self.touched = self.confirmed = None
         self.taken, self.order = False, None
@@ -206,9 +205,10 @@ class Robot:
                 leg.run, leg.taken = h, False
             leg.taken = leg.taken or bool(hit)
             half = leg.low + p["discount"] * (leg.run - leg.low)
-            good = [z for z in leg.zones if z <= half]
+            good = [z for z in leg.block + leg.gaps if z <= half]
             if good and l <= max(good):
                 leg.touched, leg.low_bar, leg.lowest = j, j, l
+            leg.gaps = [z for z in leg.gaps if l > z]              # price has been there: not open any more
         else:
             if h >= leg.run:
                 leg.dead = True
@@ -235,7 +235,8 @@ class Robot:
         stop = leg.lowest - self.p["buffer"] * atr
         need = edge + self.p["min_rr"] * (edge - stop)
         levels = self.above.open_levels() if leg.s > 0 else self.below.open_levels()
-        target = min([leg.run] + [v for v in levels if v >= need and v > at(d)[1]])
+        paying = sorted(v for v in levels if v >= need and v > at(d)[1])
+        target = paying[0] if paying else leg.run
         if target >= need and self.open_hours:
             leg.order = {"bar": d, "limit": edge, "stop": stop, "target": target}
 

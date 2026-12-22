@@ -1,8 +1,10 @@
-"""The complete original SMC structure on gold, as registered in specs/smc_full_v1.json.
+"""The complete original SMC structure on gold, as registered in specs/smc_full_v1.json and corrected to
+its own words by specs/smc_full_amendment_A3.json. The results before the correction are in first_run/.
 
 Usage, from the gauntlet folder:
-  python runs/smc_full/run_full.py parity    fast code against the minute-by-minute robot, gold 2017 and 2019, no profit
   python runs/smc_full/run_full.py count     trades per rung on gold 2010-2019, no profit; the first with enough is F1
+  python runs/smc_full/run_full.py parity    fast code against the minute-by-minute robot, gold 2017 and 2019, no profit
+  python runs/smc_full/run_full.py words     every trade on gold 2010-2019 against each sentence of the rules, no profit
   python runs/smc_full/run_full.py F1        the candidate through G0-G12: one ledger trial
   python runs/smc_full/run_full.py parts     F1 with one part removed, six times; writes the one repair, if there is one
   python runs/smc_full/run_full.py F1R       the repair, after its file is committed: one ledger trial
@@ -33,13 +35,29 @@ from gauntlet.smc_gates import THRESH, run_trial, summary_line  # noqa: E402
 from gauntlet.zones import Zones  # noqa: E402
 from run_published import committed, describe  # noqa: E402
 
-SPEC, SPEC_R = ROOT / "specs" / "smc_full_v1.json", ROOT / "specs" / "smc_full_repair_v1.json"
+SPEC, AMEND, SPEC_R = (ROOT / "specs" / f"smc_full_{x}.json" for x in ("v1", "amendment_A3", "repair_v1"))
 NEED = THRESH["min_setups"]
 MARKETS = {"USATECHIDXUSD": ("2016-01-01", "2020-01-01"), "USA500IDXUSD": ("2016-01-01", "2020-01-01"),
            "BTCUSD": ("2018-01-01", "2020-01-01")}
 
 
 # ------------------------------------------------------------------ the registered procedure
+
+def words_of_the_registration():
+    doc = json.loads(SPEC.read_text())
+    doc["extra_trials"] = json.loads(AMEND.read_text())["extra_trials"]
+    return doc
+
+
+def candidate(doc, rung):
+    return dict(doc["ladder"][rung]["spec"], extra_trials=doc["extra_trials"])
+
+
+def variants(doc):
+    """The three rungs, and the last one without each part: every branch of the code."""
+    specs = {k: candidate(doc, k) for k in sf.RUNGS}
+    return {**specs, **{f"c without {p}": sf.without(specs["c"], p) for p in sf.PARTS}}
+
 
 def first_rung(count, need=NEED):
     """Count a, then b, then c, and stop at the first with enough trades."""
@@ -146,10 +164,9 @@ def write_trades(path, z, rows, ex):
 
 # ------------------------------------------------------------------ commands
 
-def registered(path=SPEC):
-    reg = committed(path)
-    doc = json.loads(path.read_text())
-    return reg, doc
+def registered():
+    """The registration and its amendment. Both have to be committed before anything runs."""
+    return [committed(SPEC), committed(AMEND)], words_of_the_registration()
 
 
 def gold():
@@ -175,9 +192,7 @@ def _compare(job):
 
 def parity():
     reg, doc = registered()
-    z1, specs = GoldZonesX(Zones.build(with_unseen=False)).z1, {k: sf.make_full(k) for k in sf.RUNGS}
-    specs.update({f"c without {p}": sf.without(specs["c"], p) for p in sf.PARTS})
-    jobs = []
+    z1, specs, jobs = GoldZonesX(Zones.build(with_unseen=False)).z1, variants(doc), []
     for a, b in (("2017-01-01", "2018-01-01"), ("2019-01-01", "2020-01-01")):
         m = z1.between(a, b)
         if len(list(se.pieces(m))) != 1:
@@ -191,12 +206,30 @@ def parity():
     print(json.dumps(res, indent=1))
 
 
+def _read(job):
+    from audit_smc_full import audit
+    name, spec = job
+    rows, _, ex = se.run_event(spec, *SHARED)
+    false, read = audit(SHARED[0], spec, rows, ex, SHARED[1]["slip"])
+    return name, {"trades": len(rows), "read": read, "false_sentences": false}
+
+
+def words():
+    global SHARED                                                    # the forked workers read it, nothing is copied
+    reg, doc = registered()
+    SHARED = gold().z1, doc["account"]
+    with ProcessPoolExecutor(4) as pool:
+        res = dict(pool.map(_read, variants(doc).items()))
+    save("words", {"registered": reg, **res})
+    print(json.dumps(res, indent=1))
+
+
 def count():
     reg, doc = registered()
     z1 = gold().z1
 
     def trades(rung):
-        rows, _, ex = se.run_event(doc["ladder"][rung]["spec"], z1, doc["account"])
+        rows, _, ex = se.run_event(candidate(doc, rung), z1, doc["account"])
         years = [dt.datetime.fromtimestamp(x, dt.timezone.utc).year for x in z1.t[rows[:, 0].astype(int)]]
         detail[rung] = {"trades": len(rows), "by_year": {y: years.count(y) for y in range(2010, 2020)}, "stages": ex["reached"]}
         return len(rows)
@@ -210,7 +243,7 @@ def trial(name, spec, reg, acct):
     if (HERE / f"{name}.json").exists():
         raise SystemExit(f"{name} has been run: one trial per strategy")
     z, t = gold(), time.time()
-    out = run_trial(spec, z, acct, Ledger(), note=f"smc_full_v1 {name}", cls=se.EventGauntlet)
+    out = run_trial(spec, z, acct, Ledger(), note=f"smc_full_v1+A3 {name}", cls=se.EventGauntlet)
     rows, ex = out["rows"], out["extra"]
     line = summary_line(out)
     word, repair = verdict(out["furthest"], out["stats"]["pf"], len(rows))
@@ -227,7 +260,7 @@ def f1():
     rung = json.loads((HERE / "count.json").read_text())["F1"]
     if rung is None:
         raise SystemExit("no rung has enough trades: stop")
-    trial("F1", doc["ladder"][rung]["spec"], reg, doc["account"])
+    trial("F1", candidate(doc, rung), reg, doc["account"])
 
 
 def parts():
@@ -251,16 +284,15 @@ def parts():
             "status": "written after F1 failed and before the repair was judged",
             "rule": doc["part_checks"]["repair_rule"], "removed": best, "luck": doc["part_checks"]["luck"],
             "seen_before_this_file": {"F1": base, "without": checks},
-            "account": acct, "gates": "as in smc_full_v1. extra_trials 32 = 26 parts tests + the six checks above",
+            "account": acct, "gates": "as in smc_full_v1. extra_trials 38 = the 32 of A3 + the six checks above",
             "after": "no second repair. If it fails, SMC on gold is closed",
-            "spec": dict(sf.without(f["spec"], best), extra_trials=32)}, indent=1, default=float))
+            "spec": dict(sf.without(f["spec"], best), extra_trials=doc["extra_trials"] + 6)}, indent=1, default=float))
     print(json.dumps({"F1": base, "without": checks, "repair": best}, indent=1))
 
 
 def f1r():
     reg, doc = registered()
-    reg_r, rep = registered(SPEC_R)
-    trial("F1R", rep["spec"], [reg, reg_r], doc["account"])
+    trial("F1R", json.loads(SPEC_R.read_text())["spec"], [*reg, committed(SPEC_R)], doc["account"])
 
 
 def markets():
@@ -281,7 +313,7 @@ def markets():
 
 
 if __name__ == "__main__":
-    commands = {"parity": parity, "count": count, "F1": f1, "parts": parts, "F1R": f1r, "markets": markets}
+    commands = {"count": count, "parity": parity, "words": words, "F1": f1, "parts": parts, "F1R": f1r, "markets": markets}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
         raise SystemExit(__doc__)
     commands[sys.argv[1]]()

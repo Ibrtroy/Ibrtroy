@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 import ref_smc_full as ref
+from audit_smc_full import audit
 from gauntlet import smc_exec as se
 from gauntlet import smc_full as sf
 from gauntlet import smc_placebo as pb
@@ -205,6 +206,31 @@ def test_a_waiting_order_dies_with_its_target():
     assert leg(FALL, **GO, up=up)[0][0, sf.FIELDS.index("target")] == 120
 
 
+def test_a_gap_that_was_touched_in_the_expensive_half_never_becomes_the_zone():
+    """The leg first reads 100-110, so its gap up to 107 is too expensive. Price trades into it, then the leg grows to
+    120 and 107 is cheap: the gap is used up, a lower one is not."""
+    small = dict(run=np.array([110.0]), hit={4: 1}, brk={7: 1})
+    grows = (108, 120, 108, 119)
+    assert len(leg([(109, 109, 107.1, 108), grows] + FALL, **small)[0]) == 1
+    assert len(leg([(109, 109, 107.0, 108), grows] + FALL, **small)[0]) == 0
+    two = dict(at=np.array([0, 2]), gap_top=np.array([105.8, 107.0]), gap_bot=np.array([105.0, 106.5]))
+    got = leg([(109, 109, 106.0, 108), grows] + FALL, **small, **two)[0]
+    assert len(got) == 1 and got[0, sf.FIELDS.index("zone_top")] == 105.8 and got[0, sf.FIELDS.index("touch")] == 5
+
+
+def test_the_target_is_the_nearest_level_that_pays_and_the_high_of_the_leg_only_without_one():
+    up = np.full((4, len(FALL)), np.nan)
+    at = lambda **over: [(t["target"], t["target_kind"]) for t in (dict(zip(sf.FIELDS, x)) for x in leg(FALL, **GO, up=up, **over)[0])]
+    assert at() == [(120, 4)]
+    up[1] = 125.0                                                     # yesterday's high above the leg: it pays, so it is the target
+    assert at() == [(125, 1)]
+    assert at(min_rr=5.0) == [(125, 1)]                               # 120 pays 4.6R, 125 pays 6.5R
+    up[3] = 113.3                                                     # a nearer level that pays comes first
+    assert at() == [(113.3, 3)]
+    up[:] = np.nan
+    assert at(min_rr=5.0) == []
+
+
 def test_a_limit_needs_the_price_to_trade_through_it():
     assert len(leg(FALL, **GO, slip=0.1)[0]) == 1 and len(leg(FALL, **GO, slip=0.11)[0]) == 0
     assert len(leg(FALL, **GO, fill_cost=np.full(len(FALL), 0.2))[0]) == 0
@@ -377,6 +403,30 @@ def test_a_robot_fed_one_minute_at_a_time_takes_the_same_trades(name):
     assert np.array_equal(got[:, :3], want[:, :3]) and np.allclose(got, want, atol=1e-7)
 
 
+@pytest.mark.parametrize("name", SPECS)
+def test_every_sentence_of_the_registration_is_true_for_every_trade(name):
+    """Two codes that agree can share a misreading, so a third reader checks the words trade by trade."""
+    m, spec = pb.random_market(640, seed=80 + list(SPECS).index(name)), SPECS[name]
+    rows, _, ex = se.run_event(spec, m, ACCT)
+    false, read = audit(m, spec, rows, ex, ACCT["slip"])
+    assert read == len(rows) >= (9 if name == "a" else 20) and false == {}
+
+
+def test_the_reader_of_the_words_notices_a_wrong_trade(sim):
+    spec = sf.make_full("c")
+    rows, _, ex = se.run_event(spec, sim, ACCT)
+    n, s = len(rows), rows[:, 2]
+    assert audit(sim, spec, rows, ex, ACCT["slip"]) == ({}, n)
+    wrong = lambda **over: audit(sim, spec, rows, {**ex, **over}, ACCT["slip"])[0]
+    target = "9 the target is the nearest level that pays, else the high of the leg"
+    assert wrong(tp=ex["tp"] + 0.01 * s)[target] == n
+    assert wrong(sl=ex["sl"] - 0.01 * s)["8 the stop is 0.1 ATR below the pullback"] == n
+    late = dict(ex["detail"], order=ex["detail"]["order"] + 300)
+    assert wrong(detail=late)["6-7 touch, then break, then order, then fill"] == n
+    other = dict(ex["detail"], taken=ex["detail"]["taken"] ^ 1)
+    assert wrong(detail=other)["5 liquidity traded for the first time in this pullback"] == n
+
+
 # ------------------------------------------------------------------ orders and gates
 
 def flat(n=400, spread=0.1):
@@ -441,6 +491,13 @@ def test_the_ladder_stops_at_the_first_rung_with_enough_trades():
         return {"a": 149, "b": 150, "c": 400}[rung]
     assert rf.first_rung(count, 150) == ("b", {"a": 149, "b": 150}) and counted == ["a", "b"]
     assert rf.first_rung(lambda rung: 149, 150) == (None, {"a": 149, "b": 149, "c": 149})
+
+
+def test_the_candidate_is_the_registered_rung_with_the_trials_of_the_amendment():
+    doc = rf.words_of_the_registration()
+    assert rf.candidate(doc, "a") == sf.make_full("a", extra_trials=32)
+    assert doc["ladder"]["a"]["spec"]["extra_trials"] == 26              # the registration itself is untouched
+    assert set(rf.variants(doc)) == {"a", "b", "c"} | {f"c without {p}" for p in sf.PARTS}
 
 
 def test_the_repair_removes_the_one_part_that_costs_most_or_nothing():
