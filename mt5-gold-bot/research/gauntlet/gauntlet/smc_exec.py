@@ -7,8 +7,8 @@ just behind the block, target at the nearest opposing liquidity that pays at lea
 Its repair (specs/smc_repair_v1.json) swaps the block for an H1 fair value gap (`zone`) and keeps
 the stop at least one H1 ATR away (`min_stop_atr`).
 S3 and S4 = the confluence rule sets of smc_conf.py.
-F1 = the complete original structure of smc_full.py, F2 = the sweep, break and gap of smc_f2.py; both
-enter with limit orders.
+F1 = the complete original structure of smc_full.py, F2 = the continuation model of a video in smc_f2.py;
+both enter with limit orders.
 SMC-X = one trigger that beat its placebo, traded exactly as it was measured, plus the filters
 that passed on the same timeframe. Rules and numbers are frozen in specs/smc_published_v1.json.
 
@@ -357,7 +357,7 @@ class EventGauntlet(SMCGauntlet):
                        "smc_conf": (("body_atr", "tol_atr", "lo_pct", "hi_pct", "max_age", "buffer", "stop_atr", "rr",
                                      "min_rr", "hold"), ("n", "window", "max_gap")),
                        "smc_full": (("discount", "tol", "buffer", "min_rr", "wait", "max_age"), ("n", "n5")),
-                       "smc_f2": (("buffer", "rr", "min_rr", "window", "wait"), ("n", "n5")),
+                       "smc_f2": (("buffer", "rr", "horizon"), ("n", "w5", "w1")),
                        "smc_x": (("stop_atr", "target_atr", "hold", "sweep_atr", "max_age"), ("n",))}[spec["family"]]
         p, out = spec["params"], []
         scale, step = (tuple(k for k in keys if p.get(k)) for keys in (scale, step))
@@ -369,7 +369,8 @@ class EventGauntlet(SMCGauntlet):
                 out.append((f"{key}x{f}", variant(spec, **{key: round(v) if isinstance(p[key], int) else v})))
         for key in step:
             for d in (-1, 1):
-                out.append((f"{key}{d:+d}", variant(spec, **{key: p[key] + d})))
+                if p[key] + d > 0:
+                    out.append((f"{key}{d:+d}", variant(spec, **{key: p[key] + d})))
         if "pd_level" in p:
             for f in (0.9, 1.1):
                 out.append((f"pd_levelx{f}", variant(spec, pd_level=p["pd_level"] * f)))

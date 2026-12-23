@@ -1,0 +1,148 @@
+{
+ "name": "smc_f2_v1",
+ "created_utc": "2026-12-23T00:22:50+00:00",
+ "status": "written before any run on market data. The code was checked on hand-drawn and simulated prices only. The only market number read before this file: the gold spread in the two sessions, 2010-2019, median 0.30 dollars",
+ "question": "Does the continuation model of this video, traded mechanically on gold, earn anything after costs?",
+ "allowed_by": "the user's message of 2026-12-22 (nine videos and the LuxAlgo page are the base of the SMC strategy, focus on them) and the plan approved on 2026-12-23: the last two trials (F2 and one repair F2R) of the limit of 8 SMC trials, 2020-2023 once for each that reaches G7. 2024-2026 stays closed, no robot, no demo",
+ "why_this_video": "the rule fixed before the videos were read: the clearest one that states all seven parts (timeframe, liquidity, confirmation, entry, stop, target, hours), never by the profit it shows. This is the only one of the seven that could be read which states all of them. Two (IJbrtnfSmSA, 5o_xytCQ6LU) could not be read",
+ "source": {
+  "video": "https://youtu.be/LBTkeUG_Dyo",
+  "title": "The only SMC Strategy worth Trading in 2027",
+  "read": "automatic transcript, 2026-12-23",
+  "shows": "one winning trade closed at 4R, no list of trades and no test"
+ },
+ "account": {
+  "name": "acct_10k_r1",
+  "equity": 10000,
+  "risk_pct": 0.01,
+  "lot": 0.01,
+  "slip": 0.05,
+  "dd_cap": 0.2,
+  "risk_lock": {
+   "sl_pct": 0.02,
+   "daily_dd_pct": 0.04
+  }
+ },
+ "account_zones_gates": "as in smc_published_v1: 1% of $10,000 per trade, gold 2010-2019 without the stress windows (years rescaled to today's price), then G0-G12 in order with unchanged thresholds, G12 as amended in A2. Swap is not modelled: long holds are flattered.",
+ "rules": {
+  "note": "written for a buy; a sell is the same with prices upside down (the video shows a sell). Every fact is used from the close at which it is known",
+  "1 side": {
+   "rule": "the last break of structure on M15 points up, read at the close at which the order is placed",
+   "source": "https://youtu.be/LBTkeUG_Dyo 1:02-1:33. Swing window 5/5 and first close beyond a swing as in smc_full_v1: my decision. He reads it from his own indicator"
+  },
+  "2 level": {
+   "rule": "an M5 low whose neighbours on both sides are higher; it counts once an M5 high of the same kind has formed after it and closed; it must be from the same New York day and price must not have traded below it, in or out of the sessions",
+   "source": "https://youtu.be/LBTkeUG_Dyo 6:09-8:11. Same day: my decision"
+  },
+  "3 sweep": {
+   "rule": "the first minute that trades below such a level, between 02:00 and 05:00 or 07:00 and 10:00 New York. If one minute takes several, the nearest one is named. A later level taken before an order waits starts the search again from its own minute; while an order waits it changes nothing",
+   "source": "https://youtu.be/LBTkeUG_Dyo 3:06-3:36 and 7:10 (6:55, New York about to open). End of the sessions as in smc_full_v1, and the case of several levels: my decision"
+  },
+  "4 break": {
+   "rule": "take the lowest minute since the sweep (the last of equal ones). The first M1 close above the last M1 high before it (higher than its two neighbours, both closed). The minute of the low itself may do it. A new low starts this again",
+   "source": "https://youtu.be/LBTkeUG_Dyo 9:42-11:47, there called market structure shift"
+  },
+  "5 entry": {
+   "rule": "the M5 candle that holds that low. Once it has closed and an M1 candle at or after the break closes above its high, a buy limit waits at that high. Filled in the first later minute whose ask is 0.05 dollars below the limit",
+   "source": "https://youtu.be/LBTkeUG_Dyo 11:47-12:18: the order block, 'the actual candle pattern', on M5. Which candle and which edge: my decision, the same as the order block of LuxAlgo and of smc_full_v1"
+  },
+  "6 stop": {
+   "rule": "the low minus 0.1 ATR(14, M5) of the closed candles",
+   "source": "https://youtu.be/LBTkeUG_Dyo 12:18 puts it at the extreme itself. The 0.1 ATR: my decision, as in smc_full_v1"
+  },
+  "7 target": {
+   "rule": "entry plus five times the risk",
+   "source": "https://youtu.be/LBTkeUG_Dyo 12:49 and 13:19 ('generally 1 to 5'). He closed the shown trade at 4 because it was Friday"
+  },
+  "8 cancel": {
+   "rule": "the order dies when the session ends or when the target trades first",
+   "source": "my decision"
+  },
+  "9 one trade": {
+   "rule": "one trade per sweep, one position at a time, closed after 24 hours at the latest",
+   "source": "my decision"
+  }
+ },
+ "left_out": [
+  "volume profile and point of control: spot gold has no real volume, and he gives no number",
+  "'price is aggressive', 'the high of the day is in', 'I need to understand price deeper': no number",
+  "moving the stop 'eventually'",
+  "4R on Fridays",
+  "adding to a running trade",
+  "the reversal model of his other video: not in the user's list and not read"
+ ],
+ "changes_since_the_plan": [
+  "none in the rules. Written out here because the plan was silent: what happens when a second level is taken, and that the M15 side is read once, when the order is placed"
+ ],
+ "sources_that_disagree": [
+  "a summary read on 2026-12-22 gave this author another model (the Asian range must be taken, entry at a fair value gap, reward of 6). It describes another video. The video of the user's list is followed",
+  "stop: at the extreme (this video), behind the zone (4 and 5), above the sweeping candle (7)",
+  "target: 5R (this video), 3R then 5R (2), the old high or low (3, 4, 5, 7)"
+ ],
+ "spec": {
+  "family": "smc_f2",
+  "symbol": "XAUUSD",
+  "tf": 5,
+  "extra_trials": 32,
+  "params": {
+   "side_tf": 15,
+   "n": 5,
+   "w5": 1,
+   "w1": 1,
+   "buffer": 0.1,
+   "rr": 5.0,
+   "horizon": 1440
+  }
+ },
+ "order_of_work": [
+  "count: trades, stop sizes and costs, no profit. Fewer than 150: stop",
+  "parity: fast code against a robot that receives one minute at a time, gold 2017 and 2019, no profit printed",
+  "words: every trade against each sentence above, no profit printed",
+  "F2 through the gates, one ledger trial",
+  "at most one repair F2R, one ledger trial"
+ ],
+ "gates": {
+  "text": "G0-G12 in order with unchanged thresholds, G12 as amended in A2",
+  "adaptations": "G2: random entries at M5 opens of the same New York hours with the same stops in ATR(M5) and the same targets in R, random side and M15 side. G4: a market order one minute after the minute in which the limit was filled, same stop and target. G5: buffer, reward and longest hold x0.8 and x1.2, M15 swing length +-1, M5 and M1 swings with two neighbours on each side instead of one",
+  "extra_trials": "32, as for F1 after amendment A3: the 26 parts tests and the six part checks of F1. F1 and F2 are in the ledger themselves. F2R adds the three checks below: 35"
+ },
+ "verdicts": {
+  "fewer than 150 trades": "not proven, stop",
+  "profit factor below 1.0 after costs": "rejected by evidence, stop",
+  "above 1.0 but fails in G1-G6": "not proven, one repair",
+  "fails on 2020-2023 (G7)": "rejected by evidence, stop",
+  "fails in G8-G12": "not proven, stop and tell the user, no robot",
+  "passes G0-G12": "survived G0-G12; overfit-auditor, then ask the user about 2024-2026 once",
+  "no version passes": "the eight SMC trials are used up: SMC on gold is closed as a robot"
+ },
+ "repair_rule": "only if F2 is above 1.0 and fails in G1-G6. Three checks on 2010-2019, each adds one thing: (a) the H1 side must point the same way too, as in videos 2, 3 and 7; (b) the target is 3R, the first target of video 2; (c) no order when the spread is more than a tenth of the risk. The one with the highest mean R after costs and at least 150 trades becomes F2R if it beats F2. Its file is committed before it goes through the gates",
+ "described_without_judging": [
+  "the run without spread and slippage",
+  "the run with the spread of today, 0.45 dollars (median of 2026-11-20 to 2026-12-18) at today's price",
+  "share of trades that reach +1R, +2R, +3R and +5R before the stop, against a fair coin",
+  "random entries of G2, also when an earlier gate failed",
+  "by year, side and session"
+ ],
+ "example_charts": "six trades of F2 drawn by numpy default_rng(2026).choice, whatever their result",
+ "known_before_the_run": {
+  "simulated": "eight ten-year random markets without edge or costs, final code",
+  "trades": "6142 to 6280 in ten years",
+  "mean_r_before_costs": -0.019,
+  "standard_error": 0.01,
+  "winners": 0.17,
+  "sd_r": 2.2,
+  "stop_in_atr_m5": {
+   "p10": 0.88,
+   "median": 1.23,
+   "p90": 1.69
+  },
+  "meaning": "with about 6,000 trades the standard error is 0.03R, so luck cannot hide much: without an edge a profit factor above 1.15 never came up in 1,000 draws, not even without costs. A cost of 0.1R alone gives a profit factor of 0.89 [analysis]"
+ },
+ "evidence_from_others": [
+  "own work: F1 (specs/smc_full_v1.json) profit factor 1.188 in 169 trades, not proven",
+  "own work: Strategy A (sweep, M5 shift, gap entry) 1.315 on 2010-2019 and 0.865 on 2020-2023, rejected",
+  "tradingview.com/script/Doc312Ae: 2022 model on 12 markets with gold, 2021-2025, M5 -0.08R in 14,009 trades after costs"
+ ],
+ "expectation": "[analysis] profit factor above 1.0 after costs on 2010-2019: very unlikely (about 15%), because the stop is about one M5 candle and the spread is a large part of it. Passing every gate: nearly impossible (below 5%)",
+ "code": "gauntlet/smc_f2.py, gauntlet/smc_exec.py, runs/smc_f2/run_f2.py; second implementation tests/ref_smc_f2.py; auditor tests/audit_smc_f2.py; tests/test_smc_f2.py"
+}
