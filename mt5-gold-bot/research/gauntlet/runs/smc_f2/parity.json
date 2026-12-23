@@ -1,0 +1,15 @@
+{
+ "registered": [
+  "83c5e7e 2026-12-23T00:23:51+00:00"
+ ],
+ "2017": {
+  "fast": 475,
+  "robot": 475,
+  "identical": true
+ },
+ "2019": {
+  "fast": 489,
+  "robot": 489,
+  "identical": true
+ }
+}

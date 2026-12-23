@@ -45,9 +45,9 @@ def bare(ax):
 
 # ------------------------------------------------------------------ balance
 
-def random_paths(z, acct, rows, ex, runs=400):
-    """Cumulative R by calendar day of random entries on the H4 side: same hours, stops and targets as F1."""
-    m, spec, rng = z.z1, F1["spec"], np.random.default_rng(5)
+def random_paths(z, acct, rows, ex, runs=400, spec=F1["spec"]):
+    """Cumulative R by calendar day of random entries on the side of the strategy: same hours, stops and targets."""
+    m, rng = z.z1, np.random.default_rng(5)
     ex = dict(ex, dist=np.abs(rows[:, 8] - ex["sl"]))
     tab = se.entry_table(spec, m)
     prof, hour = se.profile(spec, rows, ex, tab), tab["hour"]
