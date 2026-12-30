@@ -1,38 +1,44 @@
 //@version=6
 // SMC Sniper Path: implements smc-lab/_shared/SPEC.md on closed bars only. Bar times are bar opens; prices are bid.
+//
+// خطوات الدخول بالترتيب (الشراء، والبيع عكسه):
+// 1. الفكرة: سحب سيولة (ذيل يتجاوز قمة أو قاعا ثم تقفل الشمعة راجعة) ثم كسر الهيكل بإغلاق الشمعة. بعض النماذج لا تشترط السحب.
+// 2. المنطقة: OB آخر شمعة عكس الاتجاه عند أصل الحركة، أو FVG أكبر فجوة فيها. BB و iFVG منطقة انكسرت فانقلب دورها.
+// 3. الدخول: ذيل يلمس منتصف المنطقة وتقفل الشمعة نفسها خارجها من جهة الصفقة، والدخول عند افتتاح الشمعة التالية.
+// 4. الوقف: خلف الحد البعيد للمنطقة بهامش 0.05 ATR، أو خلف أبعد ذيل عند اختيار Sweep. في البيع يضاف السبريد.
+// 5. الهدف: 1R أو 2R أو 3R من مسافة الوقف، أو سيولة مقابلة عند اختيارها بشرط ألا تقل عن 1R.
+// 6. الإلغاء: إغلاق خلف المنطقة أو داخلها قبل الإشارة، أو مرور 100 شمعة، أو سبريد أكبر من 20% من مسافة الوقف.
+//    الصفقة المفتوحة تغلق بعد ساعتين كحد أقصى، أو عند إغلاق الجمعة.
 indicator("SMC Sniper Path", shorttitle="SMC Path", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500, max_bars_back=1100)
 
 const string NY = "America/New_York"
-const string G1 = "العرض | Display"
-const string G2 = "القواعد | Rules"
-const string G3 = "الصفقة | Trade"
+const string G1 = "الأساسي | Main"
+const string G2 = "متقدم | Advanced"
 const int PIV = 5
 
+pattern = input.string("Sweep + Shift + OB", "النموذج | Pattern", options=["Sweep + Shift + OB", "Sweep + Shift + FVG", "Shift + OB", "Continuation OB (BOS)", "Breaker", "Inverted FVG"], tooltip="خطوات الدخول:\n1. الفكرة: سحب سيولة ثم كسر الهيكل بإغلاق الشمعة (بعض النماذج لا تشترط السحب).\n2. المنطقة: OB أو FVG، و BB و iFVG منطقة انكسرت فانقلب دورها.\n3. الدخول: ذيل يلمس منتصف المنطقة وتقفل الشمعة نفسها خارجها، والدخول عند افتتاح الشمعة التالية.\n4. الوقف: خلف الحد البعيد للمنطقة بهامش صغير، أو خلف أبعد ذيل عند اختيار Sweep، ويضاف السبريد في البيع.\n5. الهدف: 1R أو 2R أو 3R، أو سيولة مقابلة بشرط ألا تقل عن 1R.\n6. الإلغاء: إغلاق خلف المنطقة أو داخلها قبل الإشارة، أو مرور 100 شمعة، أو سبريد أكبر من 20% من مسافة الوقف. الصفقة المفتوحة تغلق بعد ساعتين كحد أقصى أو عند إغلاق الجمعة.", group=G1)
+stopMode = input.string("Zone", "الوقف | Stop", options=["Zone", "Sweep"], group=G1)
+target = input.string("2R", "الهدف | Target", options=["1R", "2R", "3R", "Liquidity", "Opposite side"], group=G1)
 theme = input.string("Light", "الثيم | Theme", options=["Light", "Dark"], group=G1)
-pattern = input.string("Sweep + Shift + OB", "النموذج | Pattern", options=["Sweep + Shift + OB", "Sweep + Shift + FVG", "Shift + OB", "Continuation OB (BOS)", "Breaker", "Inverted FVG"], group=G2)
 reqPD = input.bool(false, "اشترط سحب قمة/قاع أمس | Require previous-day sweep", group=G2)
 reqGap = input.bool(false, "اشترط فجوة في الموجة | Require gap in the leg", group=G2)
 reqIdm = input.bool(false, "اشترط سيولة مغرية | Require inducement", group=G2)
 reqHtf = input.bool(false, "اشترط توافق فريم الساعة | Require HTF agreement", group=G2)
 sessSel = input.string("All", "الجلسة | Session", options=["All", "London", "New York open", "Both"], group=G2)
-stopMode = input.string("Zone", "الوقف | Stop", options=["Zone", "Sweep"], group=G3)
-target = input.string("2R", "الهدف | Target", options=["1R", "2R", "3R", "Liquidity", "Opposite side"], group=G3)
-maxHours = input.float(2.0, "أقصى مدة للصفقة بالساعات / Max hold (hours)", minval=0.25, step=0.25, group=G3)
-spr = input.float(0.16, "السبريد (بوحدة السعر) | Spread (price units)", minval=0.0, step=0.01, tooltip="الافتراضي للذهب في حساب Standard (XAUUSDm): متوسط السبريد في 2024-11 و2024-12. غيّره حسب حسابك.", group=G3)
-nPast = input.int(3, "عدد الأفكار المنتهية | Past ideas", minval=0, maxval=10, group=G1)
-showPanel = input.bool(true, "لوحة الخطوات | Show panel", group=G1)
-showPD = input.bool(true, "قمة وقاع أمس | Show PDH/PDL", group=G1)
-dbg = input.bool(false, "Debug export", tooltip="للمطورين فقط: يصدّر الأحداث لمقارنتها بمحرك الاختبار. اتركه مغلقاً.", group=G1)
+maxHours = input.float(2.0, "أقصى مدة للصفقة بالساعات / Max hold (hours)", minval=0.25, step=0.25, group=G2)
+spr = input.float(0.16, "السبريد (بوحدة السعر) | Spread (price units)", minval=0.0, step=0.01, tooltip="الافتراضي للذهب في حساب Standard (XAUUSDm): متوسط السبريد في 2024-11 و2024-12. غيّره حسب حسابك.", group=G2)
+nPast = input.int(1, "عدد الأفكار المنتهية | Past ideas", minval=0, maxval=10, group=G2)
+showPanel = input.bool(false, "لوحة الخطوات | Show panel", group=G2)
+showStats = input.bool(false, "سطر الإحصاء | Statistics line", group=G2)
+showPD = input.bool(false, "قمة وقاع أمس | Show PDH/PDL", group=G2)
+dbg = input.bool(false, "Debug export", tooltip="للمطورين فقط: يصدّر الأحداث لمقارنتها بمحرك الاختبار. اتركه مغلقاً.", group=G2)
 
 dark = theme == "Dark"
-// blue / red pass the colour-blind and 3:1 contrast checks on white and on dark; text stays in ink
+// Two direction colours and grey. Blue and red pass the colour-blind and 3:1 contrast checks on white and on dark.
 cInk = dark ? color.rgb(239, 239, 239) : color.rgb(25, 25, 25)
 cMuted = dark ? color.rgb(156, 156, 156) : color.rgb(102, 102, 102)
-cZone = dark ? color.rgb(57, 135, 229) : color.rgb(42, 120, 214)
-cRed = dark ? color.rgb(230, 103, 103) : color.rgb(208, 59, 59)
-cZoneBg = color.new(cZone, dark ? 82 : 88)
-cWinBg = color.new(cMuted, dark ? 80 : 86)
-cLossBg = color.new(cRed, dark ? 80 : 86)
+cUp = dark ? color.rgb(57, 135, 229) : color.rgb(42, 120, 214)
+cDn = dark ? color.rgb(230, 103, 103) : color.rgb(208, 59, 59)
 cLine = color.new(cMuted, 20)
 cClear = color.new(color.white, 100)
 cPanel = dark ? color.rgb(19, 23, 34) : color.white
@@ -90,7 +96,8 @@ type Draw
     label tagE = na
     label tagS = na
     label tagT = na
-    label res = na
+    label nm = na
+    label arw = na
 
 type Trade
     Zone z
@@ -134,7 +141,8 @@ f_kill(Draw d) =>
         label.delete(d.brt)
         box.delete(d.win)
         box.delete(d.loss)
-        label.delete(d.res)
+        label.delete(d.nm)
+        label.delete(d.arw)
         f_tags(d)
 
 // ───────── 1. levels ─────────
@@ -305,6 +313,7 @@ if doneH.size() > 0
 
 // ───────── 2. pivots ─────────
 float atr = ta.atr(14)
+float room = 0.6 * atr
 // ta.* must run on every bar, and v6 skips the right side of `and`, so each one gets its own line
 float hi5 = ta.highest(high, PIV)
 float lo5 = ta.lowest(low, PIV)
@@ -397,36 +406,68 @@ f_ok(Zone z) =>
     bool sweepOk = not str.startswith(pattern, "Sweep") or z.sweep > 0
     z.kind == want and typeOk and sweepOk and (target != "Opposite side" or not na(z.opp)) and (not reqPD or f_bit(z.sweep, 2)) and (not reqGap or z.gap) and (not reqIdm or z.idm) and (not reqHtf or z.htf == z.dir)
 
-f_zoneDraw(Zone z) =>
+// shortcut: text height is taken as a share of ATR because Pine cannot see the chart zoom.
+// True when no candle within w bars of x reaches into the space above (or below) price y.
+f_free(int x, float y, bool above, int w, float room) =>
+    bool free = true
+    for b = x - w to math.min(x + w, bar_index)
+        int k = bar_index - b
+        if above ? high[k] > y and low[k] < y + room : low[k] < y and high[k] > y - room
+            free := false
+    free
+
+// structure name in the middle of its line, on the side away from price; na when the line is under 4 bars
+// or candles are there. A line is drawn only with its name: without one it explains nothing.
+f_word(int x1, int x2, float y, bool above, string txt, int w, string tip, float room) =>
+    int x = int(math.floor((x1 + x2) / 2))
+    label out = na
+    if x2 - x1 >= 4 and f_free(x, y, above, w, room)
+        out := label.new(x, y, txt, style=above ? label.style_label_down : label.style_label_up, color=cClear, textcolor=cMuted, size=size.tiny, tooltip=tip)
+    out
+
+f_zoneDraw(Zone z, float room) =>
     Draw g = Draw.new(z.uid)
     int d = z.dir
     float top = d > 0 ? z.top : -z.bot
     float bot = d > 0 ? z.bot : -z.top
+    color c = d > 0 ? cUp : cDn
     bool flipped = z.kind == "BB" or z.kind == "IFVG"
     if not flipped
         if z.sweep > 0 and not na(z.swPx)
             int x1 = math.max(z.swFrom, z.swBar - 60)
-            g.swl := line.new(x1, z.swPx, z.swBar, z.swPx, color=cLine, width=1)
-            g.swt := label.new(int(math.floor((x1 + z.swBar) / 2)), z.swPx, "SWP", style=d > 0 ? label.style_label_up : label.style_label_down, color=cClear, textcolor=cMuted, size=size.tiny, tooltip="سحب سيولة: ذيل الشمعة تجاوز هذا المستوى ثم أقفلت الشمعة راجعة عنه.")
-        g.brl := line.new(z.brFrom, z.brPx, z.brBar, z.brPx, color=cLine, width=1)
-        g.brt := label.new(int(math.floor((z.brFrom + z.brBar) / 2)), z.brPx, z.bos ? "B/BOS" : "M/SHIFT", style=d > 0 ? label.style_label_down : label.style_label_up, color=cClear, textcolor=cMuted, size=size.tiny, tooltip=z.bos ? "استمرار الاتجاه: إغلاق تجاوز آخر قمة أو قاع في نفس اتجاه السوق." : "تغيّر الاتجاه: أول إغلاق يكسر آخر قمة أو قاع عكس الاتجاه السابق.")
+            g.swt := f_word(x1, z.swBar, z.swPx, d < 0, "SWP", 2, "سحب سيولة: ذيل الشمعة تجاوز هذا المستوى ثم أقفلت الشمعة راجعة عنه.", room)
+            if not na(g.swt)
+                g.swl := line.new(x1, z.swPx, z.swBar, z.swPx, color=cLine, width=1)
+        g.brt := f_word(z.brFrom, z.brBar, z.brPx, d > 0, z.bos ? "BOS" : "M/SHIFT", z.bos ? 2 : 4, z.bos ? "استمرار الاتجاه: إغلاق تجاوز آخر قمة أو قاع في نفس اتجاه السوق." : "تغيّر الاتجاه: أول إغلاق يكسر آخر قمة أو قاع عكس الاتجاه السابق.", room)
+        if not na(g.brt)
+            g.brl := line.new(z.brFrom, z.brPx, z.brBar, z.brPx, color=cLine, width=1)
     string name = z.kind == "IFVG" ? "iFVG" : z.kind
-    g.zbox := box.new(z.left, top, bar_index + 1, bot, border_color=color.new(cZone, 55), bgcolor=cZoneBg, text=name, text_color=cInk, text_size=size.small, text_halign=text.align_left, text_valign=d > 0 ? text.align_bottom : text.align_top)
-    g.mid := line.new(z.left, (top + bot) / 2, bar_index + 1, (top + bot) / 2, color=color.new(cZone, 40), style=line.style_dotted)
+    string about = z.kind == "OB" ? "منطقة OB: آخر شمعة عكس الاتجاه قبل الحركة." : z.kind == "FVG" ? "فجوة سعرية تركتها الحركة." : "منطقة انكسرت فانقلب دورها."
+    g.zbox := box.new(z.left, top, bar_index + 1, bot, border_color=cClear, bgcolor=color.new(c, 80))
+    g.mid := line.new(z.left, (top + bot) / 2, bar_index + 1, (top + bot) / 2, color=color.new(c, 40), style=line.style_dotted)
+    // the name sits right of the box, where no candle exists yet
+    g.nm := label.new(bar_index + 1, (top + bot) / 2, name, style=label.style_label_left, color=cClear, textcolor=cInk, size=size.tiny, tooltip=about)
     g
 
 f_extend(Draw g, int x) =>
     box.set_right(g.zbox, x)
     line.set_x2(g.mid, x)
+    label.set_x(g.nm, x)
 
 // all arguments signed; na when the chosen target does not exist
 f_tp(float entry, float risk, float liq, float opp) =>
     target == "Liquidity" ? liq : target == "Opposite side" ? opp : entry + (target == "1R" ? 1 : target == "2R" ? 2 : 3) * risk
 
-f_tag(int x, float y, string txt, color c, string tip) => label.new(x, y, txt, style=label.style_label_left, color=cClear, textcolor=c, size=size.small, tooltip=tip)
+f_tag(int x, float y, string txt, string tip) => label.new(x, y, txt, style=label.style_label_left, color=cClear, textcolor=cInk, size=size.small, tooltip=tip)
+
+// prices and R live in tooltips and alerts only
+f_info(float entry, float stop, float tp) =>
+    "ENTRY " + f_px(math.abs(entry)) + "\nSL " + f_px(math.abs(stop)) + "\nTP " + f_px(math.abs(tp)) + " (" + str.tostring(math.abs(tp - entry) / math.abs(entry - stop), "0.00") + "R)"
+
+f_arrow(int x, int d, string tip) => label.new(x, d > 0 ? low : high, "", yloc=d > 0 ? yloc.belowbar : yloc.abovebar, style=d > 0 ? label.style_arrowup : label.style_arrowdown, color=d > 0 ? cUp : cDn, size=size.tiny, tooltip=tip)
 
 // entry, stop, tp are signed prices
-f_tradeDraw(Draw g, int d, int left, float entry, float stop, float tp) =>
+f_tradeDraw(Draw g, int d, int left, float entry, float stop, float tp, float room) =>
     box.delete(g.win)
     box.delete(g.loss)
     f_tags(g)
@@ -434,11 +475,16 @@ f_tradeDraw(Draw g, int d, int left, float entry, float stop, float tp) =>
     float s = d * stop
     float t = d * tp
     int x = bar_index + 1
-    g.win := box.new(left, math.max(e, t), x, math.min(e, t), border_color=cClear, bgcolor=cWinBg)
-    g.loss := box.new(left, math.max(e, s), x, math.min(e, s), border_color=cClear, bgcolor=cLossBg)
-    g.tagE := f_tag(x, e, "ENTRY " + f_px(e), cInk, "سعر الدخول: افتتاح الشمعة التالية لشمعة الإشارة.")
-    g.tagS := f_tag(x, s, "SL " + f_px(s), cInk, "وقف الخسارة: إذا وصله السعر انتهت الفكرة بخسارة محددة.")
-    g.tagT := f_tag(x, t, "TP " + f_px(t) + " · " + str.tostring(math.abs(tp - entry) / math.abs(entry - stop), "#.#") + "R", cInk, "الهدف، و R يعني كم ضعف مسافة الوقف.")
+    g.win := box.new(left, math.max(e, t), x, math.min(e, t), border_color=cClear, bgcolor=color.new(cMuted, 82))
+    g.loss := box.new(left, math.max(e, s), x, math.min(e, s), border_color=cClear, bgcolor=color.new(cDn, 80))
+    // names that would land on each other give way in this order: ENTRY, SL, TP
+    g.tagE := f_tag(x, e, "ENTRY", "سعر الدخول: " + f_px(e) + " (افتتاح الشمعة التالية لشمعة الإشارة).")
+    g.tagS := f_tag(x, s, math.abs(s - e) < room ? "" : "SL", "وقف الخسارة: " + f_px(s))
+    g.tagT := f_tag(x, t, math.abs(t - e) < room ? "" : "TP", "الهدف: " + f_px(t) + " (" + str.tostring(math.abs(tp - entry) / math.abs(entry - stop), "0.00") + "R). و R يعني كم ضعف مسافة الوقف.")
+    // the zone ends where the trade begins: its name gives way to ENTRY and no two fills stack
+    box.set_right(g.zbox, left)
+    line.set_x2(g.mid, left)
+    label.delete(g.nm)
 
 f_tradeMove(Draw g, int x) =>
     box.set_right(g.win, x)
@@ -446,12 +492,40 @@ f_tradeMove(Draw g, int x) =>
     label.set_x(g.tagE, x)
     label.set_x(g.tagS, x)
     label.set_x(g.tagT, x)
-    f_extend(g, x)
+
+// drop a finished trade's name once a candle reaches the space it occupies
+f_clearName(label l, float room) =>
+    if not na(l)
+        int x = label.get_x(l)
+        float y = label.get_y(l)
+        if bar_index >= x and bar_index <= x + 7 and high > y - room / 2 and low < y + room / 2
+            label.set_text(l, "")
+
+// a finished trade under a newer idea turns pale grey; where its box would sit on the new zone, that part is cut
+f_fadeBox(box b, box zone) =>
+    if not na(b)
+        box.set_bgcolor(b, color.new(cMuted, 93))
+        float top = box.get_top(b)
+        float bot = box.get_bottom(b)
+        float nt = box.get_top(zone)
+        float nb = box.get_bottom(zone)
+        if box.get_right(b) > box.get_left(zone) and top > nb and bot < nt
+            if top - nt >= nb - bot
+                box.set_bottom(b, math.min(nt, top))
+            else
+                box.set_top(b, math.max(nb, bot))
 
 f_stripTags() =>
     if past.size() > 0
         for i = 0 to past.size() - 1
-            f_tags(past.get(i))
+            Draw g = past.get(i)
+            f_tags(g)
+            label.delete(g.nm)
+            label.delete(g.swt)
+            label.delete(g.brt)
+            line.delete(g.swl)
+            line.delete(g.brl)
+            line.delete(g.mid)
 
 if barstate.isconfirmed
     // ───────── open trade ─────────
@@ -468,7 +542,10 @@ if barstate.isconfirmed
                 tr.filled := true
                 tr.entryBar := bar_index
                 tr.entryTime := time
-                f_tradeDraw(tr.d, d, bar_index, entry, tr.stop, tp)
+                f_tradeDraw(tr.d, d, bar_index, entry, tr.stop, tp, room)
+                if na(tr.d.arw)
+                    tr.d.arw := f_arrow(bar_index - 1, d, "")
+                label.set_tooltip(tr.d.arw, f_info(entry, tr.stop, tp))
             else
                 f_kill(tr.d)
                 tr := na
@@ -501,15 +578,20 @@ if barstate.isconfirmed
             nT += 1
             nW += r > 0 ? 1 : 0
             sumR += r
-            float hiBox = math.max(d * tr.stop, d * tr.tp)
-            int xm = int(math.floor((tr.entryBar + exitBar + 1) / 2))
-            tr.d.res := label.new(xm, hiBox, (r > 0 ? "+" : "") + str.tostring(r, "0.00") + "R", style=label.style_label_down, color=cClear, textcolor=cInk, size=size.small, tooltip="نتيجة الصفقة بمضاعفات المخاطرة بعد خصم السبريد المدخل.")
+            label.set_tooltip(tr.d.arw, f_info(tr.entry, tr.stop, tr.tp) + "\nالنتيجة: " + (r > 0 ? "+" : "") + str.tostring(r, "0.00") + "R")
             past.push(tr.d)
             doneShown := nPast > 0
             doneSweep := tr.z.sweep > 0
             while past.size() > nPast
                 f_kill(past.shift())
             tr := na
+
+    if past.size() > 0
+        for i = 0 to past.size() - 1
+            Draw g = past.get(i)
+            f_clearName(g.tagE, room)
+            f_clearName(g.tagS, room)
+            f_clearName(g.tagT, room)
 
     // ───────── 4. finish the break of the previous bar ─────────
     if not na(pend) and pend.t == bar_index - 1
@@ -642,14 +724,18 @@ if barstate.isconfirmed
         else
             f_kill(idea)
             idea := na
-            tr.d := f_zoneDraw(sig)
+            tr.d := f_zoneDraw(sig, room)
         f_stripTags()
         // planned trade from this close; replaced by the real fill on the next bar
         float est = d > 0 ? close + spr : -close
         float tpE = f_tp(est, est - sigStop, tr.liq, tr.opp)
         if est > sigStop and not na(tpE)
-            f_tradeDraw(tr.d, d, bar_index, est, sigStop, tpE)
-        alert("SMC Path " + syminfo.ticker + " " + (d > 0 ? "LONG" : "SHORT") + " | entry: next open (about " + f_px(d * est) + ") | stop " + f_px(d * sigStop) + " | target " + f_px(d * tpE), alert.freq_once_per_bar_close)
+            f_tradeDraw(tr.d, d, bar_index, est, sigStop, tpE, room)
+            // the arrow needs every gate that is known at this close
+            bool farOk = target == "Liquidity" or target == "Opposite side" ? tpE - est >= est - sigStop : true
+            if spr <= 0.2 * (est - sigStop) and farOk
+                tr.d.arw := f_arrow(bar_index, d, f_info(est, sigStop, tpE))
+        alert("SMC Path " + syminfo.ticker + " " + (d > 0 ? "LONG" : "SHORT") + " | entry: next open (about " + f_px(d * est) + ") | stop " + f_px(d * sigStop) + " | target " + f_px(d * tpE) + " (" + str.tostring((tpE - est) / (est - sigStop), "0.00") + "R)", alert.freq_once_per_bar_close)
 
     // ───────── 6. new structure break ─────────
     Piv mh = mhs.size() > 0 ? mhs.last() : na
@@ -684,14 +770,29 @@ if barstate.isconfirmed
             f_kill(idea)
             idea := na
         else if na(idea)
-            idea := f_zoneDraw(cand)
+            idea := f_zoneDraw(cand, room)
             f_stripTags()
         else if idea.uid != cand.uid
             f_kill(idea)
-            idea := f_zoneDraw(cand)
+            idea := f_zoneDraw(cand, room)
             f_stripTags()
         else
             f_extend(idea, bar_index + 1)
+
+    // ───────── fade the finished trade under the current idea ─────────
+    box fresh = na
+    if not na(tr)
+        if not na(tr.d)
+            fresh := tr.d.zbox
+    else if not na(idea)
+        fresh := idea.zbox
+    if not na(fresh) and past.size() > 0
+        for i = 0 to past.size() - 1
+            Draw g = past.get(i)
+            f_fadeBox(g.zbox, fresh)
+            f_fadeBox(g.win, fresh)
+            f_fadeBox(g.loss, fresh)
+            label.set_color(g.arw, cMuted)
 
 // ───────── previous day high / low ─────────
 var line lnH = na
@@ -715,7 +816,7 @@ if showPD and not na(pdh)
         label.set_x(lbL, bar_index + 16)
 
 // ───────── panel ─────────
-if showPanel and barstate.islast
+if (showPanel or showStats) and barstate.islast
     var table tb = table.new(position.top_right, 1, 7, bgcolor=cPanel, frame_color=color.new(cInk, 75), frame_width=1)
     Zone cz = na
     if not na(tr)
@@ -736,11 +837,13 @@ if showPanel and barstate.islast
     bool[] done = array.from(s1, has, has, s4, s5)
     string[] names = array.from("١ سيولة انسحبت", "٢ كسر الهيكل بالإغلاق", "٣ منطقة الدخول", "٤ لمس النص وإقفال برا", "٥ الصفقة: دخول · وقف · هدف")
     string[] tips = array.from("ذيل تجاوز قمة أو قاعاً مهماً ثم رجع.", "شمعة أقفلت خارج آخر قمة أو قاع.", "المنطقة التي ننتظر رجوع السعر إليها.", "السعر لمس منتصف المنطقة وأقفل خارجها.", "تم الدخول عند افتتاح الشمعة التالية.")
-    for k = 0 to 4
-        table.cell(tb, 0, k, names.get(k) + (done.get(k) ? "  ✓" : "  ○"), text_color=done.get(k) ? cInk : cMuted, text_size=size.small, text_halign=text.align_right, tooltip=tips.get(k))
-    string stats = nT == 0 ? "لا توجد صفقات مغلقة بعد" : "صفقات " + str.tostring(nT) + " · ربح " + str.tostring(100.0 * nW / nT, "0") + "% · متوسط " + str.tostring(sumR / nT, "0.00") + "R"
-    table.cell(tb, 0, 5, stats, text_color=cInk, text_size=size.small, text_halign=text.align_right, tooltip="محسوبة على الشموع المحمّلة في هذا الشارت، بعد خصم السبريد المدخل.")
-    table.cell(tb, 0, 6, "إحصاء هذا الشارت فقط، ليس وعداً", text_color=cMuted, text_size=size.tiny, text_halign=text.align_right)
+    if showPanel
+        for k = 0 to 4
+            table.cell(tb, 0, k, names.get(k) + (done.get(k) ? "  ✓" : "  ○"), text_color=done.get(k) ? cInk : cMuted, text_size=size.small, text_halign=text.align_right, tooltip=tips.get(k))
+    string stats = nT == 0 ? "لا توجد صفقات مغلقة بعد" : "صفقات " + str.tostring(nT) + " · ربح " + str.tostring(100.0 * nW / nT, "0") + "% · متوسط ‎" + str.tostring(sumR / nT, "0.00") + "R"
+    if showStats
+        table.cell(tb, 0, 5, stats, text_color=cInk, text_size=size.small, text_halign=text.align_right, tooltip="محسوبة على الشموع المحمّلة في هذا الشارت، بعد خصم السبريد المدخل.")
+        table.cell(tb, 0, 6, "إحصاء هذا الشارت فقط، ليس وعداً", text_color=cMuted, text_size=size.tiny, text_halign=text.align_right)
 
 alertcondition(longSig, "SMC Path LONG", "SMC Path: long entry signal on {{ticker}} {{interval}} (enter at next open)")
 alertcondition(shortSig, "SMC Path SHORT", "SMC Path: short entry signal on {{ticker}} {{interval}} (enter at next open)")

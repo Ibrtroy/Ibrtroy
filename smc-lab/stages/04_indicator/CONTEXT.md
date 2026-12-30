@@ -12,7 +12,8 @@ One job: draw the current idea with the same rules as the engine, on TradingView
 3. `PINETS_HOME=... SMC_DATA=... python parity_check.py 2024-10-01 2024-12-31 5`, then 15 minutes. Train years only.
 
 ## Outputs
-- `smc_sniper_path.pine`, `output/preview.png`, `output/check.md`
+- `smc_sniper_path.pine`, `output/preview_*.png`, `output/check.md`
+- Pictures: `PINETS_HOME=... node render.mjs candles.csv <bar count or ISO time> out.png [Light|Dark] [desktop|phone]` (train years only)
 
 ## Check
 All rule tests pass and the parity check shows zero differences. Then a person opens it on the chart.

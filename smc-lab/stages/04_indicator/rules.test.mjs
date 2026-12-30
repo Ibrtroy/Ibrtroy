@@ -98,7 +98,9 @@ test('OPP: after a previous-day sweep the target is the previous-day high, else 
   assert.equal(none.opp, null);
 });
 
-const stats = async rows => (await run(stamp(rows), { 'النموذج | Pattern': 'Continuation OB (BOS)' })).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
+const BOS = { 'النموذج | Pattern': 'Continuation OB (BOS)' };
+const WITH_STATS = { ...BOS, 'سطر الإحصاء | Statistics line': true };
+const stats = async rows => (await run(stamp(rows), WITH_STATS)).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
 test('trade: stop and target inside one bar count as the stop', async () => {
   assert.match(await stats([...setup(), touch, bar(99.9, 110, 96, 100)]), /-1\.00R/);
   assert.match(await stats([...setup(), touch, bar(99.9, 110, 99.8, 100)]), /2\.00R/);
@@ -115,7 +117,7 @@ test('max hold: closes at the close of the last bar inside 2 hours', async () =>
 test('max hold: a data gap over the limit closes at the last close before it', async () => {
   const rows = stamp([...held(5), bar(103, 103.2, 102.8, 103)]);
   rows.at(-1)[0] += 3 * 3600000;
-  const text = (await run(rows, { 'النموذج | Pattern': 'Continuation OB (BOS)' })).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
+  const text = (await run(rows, WITH_STATS)).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
   assert.match(text, /0\.24R/);                                                 // (100.5 - 99.9) / risk
 });
 
@@ -147,4 +149,98 @@ test('breaks on 700 random bars equal a plain re-count of the rule', async () =>
   const got = events.filter(e => e.e === 'break').map(e => `${e.time} ${e.type} ${e.dir} ${e.pivot.toFixed(3)}`);
   assert.ok(want.length > 20);
   assert.deepEqual(got, want);
+});
+
+// ───── what is on the chart ─────
+const SPREAD = 'السبريد (بوحدة السعر) | Spread (price units)';
+const draw = async (rows, inputs = BOS) => {
+  const { ctx } = await run(stamp(rows), inputs);
+  const live = k => (ctx.plots[k]?.data[0].value ?? []).filter(x => x && !x._deleted);
+  const labels = live('__labels__');
+  return { labels, arrows: labels.filter(l => /arrow/.test(l.style)), texts: labels.map(l => l.text).filter(Boolean), tables: live('__tables__'), lines: live('__lines__') };
+};
+const SIGNAL = setup().length;                  // index of the touch bar
+const quiet = bar(100.5, 100.6, 99.8, 100.5);
+
+test('arrow: none while waiting, one under the signal candle, never a second', async () => {
+  assert.equal((await draw(setup())).arrows.length, 0);
+  const { arrows } = await draw([...setup(), touch]);
+  assert.deepEqual(arrows.map(a => [a.x, a.yloc, a.style]), [[SIGNAL, 'bl', 'style_arrowup']]);
+  const later = await draw([...setup(), touch, quiet, touch, quiet, touch, quiet]);
+  assert.equal(later.arrows.length, 1);
+});
+
+test('arrow: none when the spread gate already fails at the signal close', async () => {
+  assert.equal((await draw([...setup(), touch], { ...BOS, [SPREAD]: 2 })).arrows.length, 0);
+});
+
+test('chart text: names only, the numbers sit in tooltips', async () => {
+  const { texts, arrows, labels } = await draw([...setup(), touch, bar(99.9, 110, 99.8, 100.5)]);
+  for (const t of texts) assert.match(t, /^(SWP|M\/SHIFT|BOS|OB|FVG|BB|iFVG|ENTRY|SL|TP)$/);
+  assert.match(arrows[0].tooltip, /99\.9[\s\S]*2\.00R/);
+  assert.ok(labels.find(l => l.text === 'ENTRY').tooltip.includes('99.9'));
+});
+
+test('default view: no table and no previous-day lines', async () => {
+  const d = await draw([...setup(), touch, quiet]);
+  assert.equal(d.tables.length, 0);
+  assert.ok(!d.texts.some(t => t.startsWith('PD')));
+});
+
+test('zone name: right of the box, clear of every candle', async () => {
+  const rows = setup();
+  const ob = (await draw(rows)).labels.find(l => l.text === 'OB');
+  assert.ok(ob && ob.x >= rows.length, JSON.stringify(ob));
+});
+
+test('structure line: no name because of crowding means no line either', async () => {
+  assert.ok((await draw(setup())).texts.includes('BOS'));
+  const rows = setup();
+  rows[33] = bar(100, 103.4, 99.8, 100);        // a wick through the space over the broken level
+  const d = await draw(rows);
+  assert.ok(!d.texts.includes('BOS'), d.texts.join());
+  assert.ok(!d.lines.some(l => l.y1 === 103 && l.y2 === 103), 'a line without its name is not drawn');
+});
+
+test('trade names: SL and TP give way to ENTRY when too close', async () => {
+  const { texts } = await draw([...setup(), touch, bar(97.8, 98, 97.7, 97.9)]);
+  assert.ok(texts.includes('ENTRY') && !texts.includes('SL') && !texts.includes('TP'), texts.join());
+});
+
+test('trade names: a finished trade loses a name when a candle reaches it', async () => {
+  const done = [...setup(), touch, bar(99.9, 110, 99.8, 105)];     // target hit, price well above entry
+  assert.ok((await draw([...done, bar(105, 105.2, 104.6, 105)])).texts.includes('ENTRY'));
+  const back = (await draw([...done, bar(105, 105.2, 99.7, 100.2)])).texts;
+  assert.ok(!back.includes('ENTRY'), back.join());
+});
+
+test('trade boxes: the zone box stops where the trade starts, so colours never stack', async () => {
+  const { ctx } = await run(stamp([...setup(), touch, quiet, quiet, quiet]), BOS);
+  const boxes = ctx.plots.__boxes__.data[0].value.filter(b => !b._deleted);
+  const [zone, win, loss] = boxes;
+  assert.equal(boxes.length, 3);
+  assert.ok(zone.right <= win.left && zone.right <= loss.left, `${zone.right} > ${loss.left}`);
+});
+
+test('lines shorter than 4 bars are not drawn', async () => {
+  const at98 = (await draw(setup())).lines.filter(l => l.y1 === 98);
+  assert.equal(at98.length, 1);                  // 14-bar sweep line: drawn
+  const rows = setup();
+  rows[33] = bar(100, 100.4, 97.8, 100);         // last bar of the trading day makes its low
+  const { ctx } = await run(stamp(rows, Date.UTC(2024, 8, 10, 18, 10)), BOS); // bar 34 opens the next day
+  const lines = ctx.plots.__lines__.data[0].value.filter(l => !l._deleted);
+  assert.ok(!lines.some(l => l.y1 === 97.8), 'the 1-bar line to the previous day low');
+  assert.ok(!ctx.plots.__labels__.data[0].value.some(l => !l._deleted && l.text === 'SWP'));
+});
+
+test('finished trade: faded grey under a new idea, never mixed with its fill', async () => {
+  const up = r => r.map(v => v + 6);
+  const rows = [...setup(), touch, bar(99.9, 110, 99.8, 105), ...flat(8).map(up), ...setup().map(up)];
+  const { ctx } = await run(stamp(rows), BOS);
+  const boxes = ctx.plots.__boxes__.data[0].value.filter(b => !b._deleted);
+  const fresh = boxes.at(-1), old = boxes.slice(0, -1);
+  assert.equal(old.length, 3, 'finished zone, profit and loss boxes plus one new zone');
+  assert.equal(new Set(old.map(b => b.bgcolor)).size, 1, old.map(b => b.bgcolor).join());
+  for (const b of old)
+    assert.ok(b.right <= fresh.left || Math.min(b.top, fresh.top) <= Math.max(b.bottom, fresh.bottom), JSON.stringify([b.top, b.bottom, fresh.top, fresh.bottom]));
 });
