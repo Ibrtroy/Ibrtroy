@@ -53,3 +53,28 @@ def test_each_round_opens_the_first_closed_chunk_once(tmp_path, monkeypatch):
     ev.main("round3")
     ev.main("final")
     assert seen == ["h1", "h2", "final"]
+
+
+def test_random_copies_keep_hour_month_side_and_risk(monkeypatch):
+    idx = pd.date_range("2024-01-02", "2024-02-28", freq="min")
+    m1 = pd.DataFrame(dict(o=100.0, ao=100.0, sp=0.0), index=idx)
+    n = 40
+    g = np.random.default_rng(0)
+    x = pd.DataFrame(dict(t_entry=idx[g.integers(0, len(idx), n)], d=np.where(np.arange(n) % 2, 1, -1), price=100.0))
+    x["stop_ZONE"] = x.price - x.d * (1 + np.arange(n))
+    x["liq"] = x.price + x.d * 3 * (1 + np.arange(n))
+    seen = {}
+
+    def spy(fake, _):
+        seen["f"] = fake
+        return fake.assign(R_ZONE_LIQ=np.arange(len(fake)) % 7.0)
+
+    monkeypatch.setattr(ev.engine, "outcomes", spy)
+    out = ev.random_means(x, "ZONE", "LIQ", m1, reps=7)
+    f = seen["f"]
+    want = x.loc[x.index.repeat(7)].reset_index(drop=True)
+    key = lambda t: list(zip((ny := pd.DatetimeIndex(t).tz_localize("UTC").tz_convert(ev.engine.NY)).month, ny.hour))
+    assert key(f.t_entry) == key(want.t_entry)
+    assert (f.d.to_numpy() == want.d.to_numpy()).all()
+    assert np.allclose((f.price - f.stop_ZONE).abs(), (want.price - want.stop_ZONE).abs())
+    assert list(out) == [0, 1, 2, 3, 4, 5, 6]  # one mean per copy

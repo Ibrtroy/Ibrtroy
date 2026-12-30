@@ -57,6 +57,25 @@ Total: 18 x 48 + 24 + 3 x 12 + 12 = 936 cells. This is the number of trials used
 - If the round stands: the round 1 selection rule on all of 2022 to 2025 (positive in at least 3 of 4 years), at most 3 cells, each with a different filter set or kind.
 - Hidden chunks are used in the order 2017-2018, 2019-2020, 2021. Each round that froze something opens the first chunk that is still closed.
 
+## Round 3 search space and rule (written after rounds 1 and 2 failed, before round 3 was run)
+What the first two rounds showed: the taught signals have no edge even before costs, and tight stops make the spread 7% to 14% of the risk. So round 3 uses
+ideas from outside the lessons, keeps the lesson signals only as events, and sizes stops by volatility. Same data, costs, one-open-trade rule, 2-hour limit and Friday close.
+- U = 14-period ATR of closed 1-hour bars. Entry at the open of the minute after the signal bar closes. Signals on closed 5m and 15m bars.
+- 24 exits: stop 0.75U or 1.5U; target 0.5R, 1R, 2R or none; time limit 30, 60 or 120 minutes.
+- Events, each traded both ways (follow and fade): 30-minute move >= 1U; 2-hour move >= 1.5U; close outside 2 deviations of 20 closes; first close outside the
+  opening range of London (08:00-08:30 London, until 10:00), COMEX (08:20-08:50 New York, until 11:00) and NYSE (09:30-10:00, until 11:30); first close outside the Asia
+  range (until 11:00) and outside yesterday's range; first wick outside with a close back inside, for both; close across a $10 and a $50 level not crossed in the last 2 hours;
+  first bar after 08:30 and after 10:00 New York that moved >= 0.5U; first close out of a quiet range (last 12 bars at most half the median of the last 240 such ranges);
+  bar of 2.5 ATR closing in its outer quarter; the lesson rejection signals on OB, FVG, BB and IFVG; swing sweep. That is 21 events x 2 sides x 2 timeframes = 84.
+- Clock events: long and short at each full New York hour, on 15m only: 48. Total 132.
+- Filters, at most one per family and at most 2: volatility (U above 1.2 or below 0.8 of its 480-hour median); 4-hour trend (last closed close against its 20-bar EMA) with or
+  against the trade; daily trend (yesterday's close against the mean of 20 daily closes) with or against; price against the day's open with or against; time of day
+  (18-02, 02-08, 08-12, 12-17 New York). 69 filter sets. Cells: 132 x 69 x 24 = 218,592.
+- Pick inside a split: n >= 100, mean net R > 0, profit factor >= 1.10, half of the 24 sibling cells positive, then the highest t of the mean. (Round 2 picked by win rate;
+  t is used here because it asks for reliability.) Same void rule: PBO < 0.20 and the pick makes money on the hidden blocks in at least 80% of the splits.
+- Freeze: the same conditions on all of 2022 to 2025, n >= 200, positive in at least 3 of 4 years. Among cells with a t of at least 90% of the best one, the highest win rate
+  is taken first (owner's preference). At most 3 cells, each from a different event.
+
 ## Costs
 Buy at ask, sell at bid, from the broker's own ticks. Market orders and stops slip half the mean spread of that minute.
 A stop jumped by a gap fills at the first price after it. Stop and target in the same minute counts as a stop. No commission
@@ -103,3 +122,7 @@ Every win rate in the report is shown next to that number.
 - v1.4 (2026-12-30, before any result was opened): extra checks and the q5 disclosure added. No selection or pass rule changed.
 - v1.5 (2026-12-30, before any result was opened): round 2 filters, pick rule and cell count written out; a second condition added to PBO (the pick must also make
   money on the hidden blocks in 80% of the splits), which only makes the test harder; the order of the hidden chunks written out.
+- Round 1 result (2026-12-30): 936 cells on 2022 to 2024, 77 with a mean above 0, no candidate. SPA p = 1.00, StepM finds no cell better than zero. Nothing frozen, nothing opened.
+- Round 2 result (2026-12-30): 321,120 cells, 27,936 with 200 trades. PBO 0.13, but the pick made money on the hidden blocks in only 34% of the splits (needed 80%). Void, nothing opened.
+- Bug fixed after rounds 1 and 2 and before any hidden data: `random_means` mixed the side of one trade with the hour of another. It is only used when a hidden chunk is judged, so no result changed.
+- v1.6 (2026-12-30): round 3 space and rule written before it was run.

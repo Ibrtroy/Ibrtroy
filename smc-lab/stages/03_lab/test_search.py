@@ -53,3 +53,10 @@ def test_noise_is_called_luck():
 def test_a_real_edge_passes():
     r = se.cscv(se.tally(fake_trades(n=12000, edge=0.4), (2022, 2025))[0])
     assert r["pbo"] < 0.20 and r["hidden_positive"] >= 0.80
+
+
+def test_picking_by_t_also_separates_edge_from_noise():
+    noise = se.cscv(se.tally(fake_trades(seed=3), (2022, 2025))[0], pick_by="t")
+    edge = se.cscv(se.tally(fake_trades(n=12000, edge=0.4, seed=3), (2022, 2025))[0], pick_by="t")
+    assert noise["pbo"] > 0.20 or noise["hidden_positive"] < 0.80
+    assert edge["pbo"] < 0.20 and edge["hidden_positive"] >= 0.80

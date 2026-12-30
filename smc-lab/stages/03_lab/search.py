@@ -80,13 +80,13 @@ def tally(files, months):
     return np.concatenate(parts), groups
 
 
-def cscv(a, min_n=MIN_N):
+def cscv(a, min_n=MIN_N, pick_by="win"):
     """Picks on 8 blocks, scores on the other 8, over all splits. Returns PBO, share of picks that make money when hidden, details."""
     g, e = np.nonzero(a[..., 0].sum(2) >= min_n)
     x = a[g, e].astype(np.float32)  # cell, block, number
     if not len(x):
         return dict(cells=0, pbo=1.0, hidden_positive=0.0)
-    n, win, gain, loss = (x[..., i] for i in range(4))
+    n, win, gain, loss, sq = (x[..., i] for i in range(5))
     starts = np.flatnonzero(np.r_[True, g[1:] != g[:-1]])
     size = np.diff(np.r_[starts, len(g)])
     splits = np.array([[b in c for b in range(BLOCKS)] for c in combinations(range(BLOCKS), BLOCKS // 2)], np.float32)
@@ -97,7 +97,12 @@ def cscv(a, min_n=MIN_N):
         with np.errstate(divide="ignore", invalid="ignore"):
             pos = G > L
             near = np.repeat(np.add.reduceat(pos, starts, dtype=np.int32) >= 0.5 * size[:, None], size, 0)
-            rate = np.where((N >= min_n / 2) & pos & (G >= 1.1 * L) & near, W / N, -1)
+            if pick_by == "t":
+                mean = (G - L) / N
+                score = mean * np.sqrt(N / np.maximum((sq @ S.T) / N - mean ** 2, 1e-9))
+            else:
+                score = W / N
+            rate = np.where((N >= min_n / 2) & pos & (G >= 1.1 * L) & near, score, -1)
             out = ((gain - loss) @ (1 - S).T) / (n @ (1 - S).T)
         best = rate.argmax(0)
         c = np.arange(S.shape[0])

@@ -96,7 +96,7 @@ def random_means(x, stop, target, m1, reps=200, seed=1):
     ny = m1.index.tz_localize("UTC").tz_convert(engine.NY)
     pool = pd.Series(np.arange(len(m1))).groupby([ny.year * 100 + ny.month, ny.hour]).indices
     t = pd.DatetimeIndex(x.t_entry).tz_localize("UTC").tz_convert(engine.NY)
-    rows = np.stack([rng.choice(pool[k], reps) for k in zip(t.year * 100 + t.month, t.hour)], 1)
+    rows = np.stack([rng.choice(pool[k], reps) for k in zip(t.year * 100 + t.month, t.hour)])  # trade, copy
     d, risk = x.d.to_numpy(), (x.price - x["stop_" + stop]).abs().to_numpy()
     goal = {"LIQ": "liq", "MM": "mm"}.get(target, target.lower())
     multiple = np.array([float(target[0])] * len(x)) if target[0].isdigit() else (x[goal] - x.price).abs().to_numpy() / risk
