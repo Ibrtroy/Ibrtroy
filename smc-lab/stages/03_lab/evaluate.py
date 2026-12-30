@@ -1,9 +1,9 @@
-"""usage: evaluate.py train | validate | round1 | final
+"""usage: evaluate.py train | validate | round1 | round2 | round3 | final
 train     all 936 cells on the train files, writes output/train_grid.csv and output/candidates.csv
 validate  the candidates on 2025, freezes at most 3 cells in output/frozen.json
-round1    the frozen cells on the hidden chunk of round 1, once: refuses to run again when output/round1.json exists
+roundN    the frozen cells of round N on the first hidden chunk that is still closed, once: refuses to run again when output/roundN.json exists
 final     the best survivor on 2026, once
-Trade files come from run_grid.py, one folder per period: $SMC_OUT/{train,valid,round1,final}."""
+Trade files come from run_grid.py, one folder per period: $SMC_OUT/{train,valid,h1,h2,h3,final}."""
 import json, os, sys
 from pathlib import Path
 
@@ -17,8 +17,9 @@ from patterns import PATTERNS, OPP, cell_trades
 SYMBOL, OUT = "XAUUSDm", Path(__file__).parent / "output"
 SRC = Path(os.environ.get("SMC_OUT", "/tmp/claude-0/s/151095562970/scratchpad/out"))
 PERIODS = dict(train=("2022-01", "2024-12"), valid=("2025-01", "2025-12"),
-               round1=("2017-01", "2018-12"), round2=("2019-01", "2020-12"), round3=("2021-01", "2021-12"),
+               h1=("2017-01", "2018-12"), h2=("2019-01", "2020-12"), h3=("2021-01", "2021-12"),
                final=("2026-01", "2026-12"))
+ROUNDS = dict(round1="frozen.json", round2="frozen2.json", round3="frozen3.json")
 LEVEL = dict(final=0.95)  # rounds share the 5% error: 98.3% each
 KEY = ["pattern", "tf", "entry", "stop", "target"]
 
@@ -121,15 +122,22 @@ def deflated_sharpe(r, trial_sharpes, N=None):
     return float(norm.cdf((sr - best) * np.sqrt(n - 1) / np.sqrt(1 - (z ** 3).mean() * sr + ((z ** 4).mean() - 1) / 4 * sr ** 2)))
 
 
-def judge(frozen, period, g):
-    trials = np.nan_to_num((g.t / np.sqrt(g.n)).to_numpy())
+def trial_sharpes():
+    """Sharpe per trade of every scored cell and the number of cells tried, all rounds."""
+    found = [pd.read_csv(OUT / "train_grid.csv")] + [pd.read_pickle(f) for f in sorted(SRC.glob("round*_grid.pkl"))]
+    pbo = OUT / "round2_pbo.json"
+    tried = len(found[0]) + (json.loads(pbo.read_text())["cells_in_space"] if pbo.exists() else 0)
+    return np.concatenate([np.nan_to_num((g.t / np.sqrt(g.n)).to_numpy()) for g in found]), tried
+
+
+def judge(frozen, period, trials, tried):
     m1 = engine.load(SYMBOL, *(pd.Period(p, "M").to_timestamp(how) for p, how in zip(PERIODS[period], ("s", "e"))))
     res = []
     for cell in map(tuple, frozen):
         x, s, k = trades_of(read(period, (cell[1],)), cell)
         r, rnd = x[f"R_{s}_{k}"].to_numpy(), random_means(x, s, k, m1)
         a = dict(cell=cell, **summary(x, s, k), lower=boot_lower(r, x.t_entry.dt.date, LEVEL.get(period, 1 - 0.05 / 3)),
-                 random95=float(np.quantile(rnd, 0.95)), random_mean=float(rnd.mean()), dsr=deflated_sharpe(r, trials), dsr_1247=deflated_sharpe(r, trials, 1247))
+                 random95=float(np.quantile(rnd, 0.95)), random_mean=float(rnd.mean()), dsr=deflated_sharpe(r, trials, tried), dsr_q5=deflated_sharpe(r, trials, tried + 311))
         passed = a["lower"] > 0 and a["mean_R"] > a["random95"] and a["pf"] >= 1.10
         a["verdict"] = "survived" if passed else "unproven" if a["mean_R"] > 0 else "rejected"
         res.append(a)
@@ -157,17 +165,26 @@ def main(step):
         keep = v[v.mean_R > 0].head(3)
         (OUT / "frozen.json").write_text(json.dumps(keep[KEY].values.tolist()))
         show(v.head(20)); print("frozen:", keep[KEY].values.tolist())
-    elif step in ("round1", "final"):
+    elif step in ROUNDS or step == "final":
         done = OUT / f"{step}.json"
         if done.exists():
-            sys.exit(f"{step} data was already opened once")
+            sys.exit(f"{step} was already opened once")
+        opened = {k: json.loads((OUT / f"{k}.json").read_text()) for k in ROUNDS if (OUT / f"{k}.json").exists()}
         if step == "final":
-            frozen = [a["cell"] for a in json.loads((OUT / "round1.json").read_text()) if a["verdict"] == "survived"][:1]
+            frozen = [a["cell"] for o in opened.values() for a in o["cells"] if a["verdict"] == "survived"][:1]
+            period = "final"
         else:
-            frozen = json.loads((OUT / "frozen.json").read_text())
+            f = OUT / ROUNDS[step]
+            frozen = json.loads(f.read_text()) if f.exists() else []
+            period = next(h for h in ("h1", "h2", "h3") if h not in [o["period"] for o in opened.values()])
         if not frozen:
             sys.exit("nothing is frozen, hidden data stays closed")
-        res = judge(frozen, step, pd.read_csv(OUT / "train_grid.csv"))
+        for cell in frozen:
+            if "+" in cell[0] or cell[0] not in PATTERNS:
+                import search
+                search.register(cell[0])
+        trials, tried = trial_sharpes()
+        res = dict(period=period, trials=tried, cells=judge(frozen, period, trials, tried))
         done.write_text(json.dumps(res, default=float, indent=1))
         print(json.dumps(res, default=float, indent=1))
     else:

@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 import evaluate as ev
 
@@ -34,3 +35,21 @@ def test_ranking_is_win_rate_first_then_smaller_adverse_move():
     g = pd.DataFrame([dict(base, win=.60, mae=.9), dict(base, win=.59, mae=.3), dict(base, win=.50, mae=.1),
                       dict(base, win=.90, mae=.1, n=50), dict(base, win=.80, mae=.1, mean_R=-.1)])
     assert list(ev.candidates(g).index) == [1, 0, 2]
+
+
+def test_each_round_opens_the_first_closed_chunk_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "OUT", tmp_path)
+    monkeypatch.setattr(ev, "trial_sharpes", lambda: (np.zeros(3), 3))
+    seen = []
+    monkeypatch.setattr(ev, "judge", lambda frozen, period, trials, tried: seen.append(period) or [dict(cell=frozen[0], verdict="survived")])
+    with pytest.raises(SystemExit):
+        ev.main("round1")  # nothing frozen
+    assert not seen
+    (tmp_path / "frozen2.json").write_text('[["OB+MSS", 5, "REJ", "ZONE", "1R"]]')
+    ev.main("round2")
+    with pytest.raises(SystemExit):
+        ev.main("round2")
+    (tmp_path / "frozen3.json").write_text('[["P01", 5, "REJ", "ZONE", "1R"]]')
+    ev.main("round3")
+    ev.main("final")
+    assert seen == ["h1", "h2", "final"]

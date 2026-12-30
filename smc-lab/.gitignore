@@ -2,3 +2,4 @@ data/
 node_modules/
 __pycache__/
 *.pkl
+stages/03_lab/output/crosscheck.csv

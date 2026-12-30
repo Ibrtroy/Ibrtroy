@@ -5,7 +5,7 @@
 - Validation: 2025.
 - Round chunks, each one opened once and only by its own round: round 1 gets 2017 and 2018, round 2 gets 2019 and 2020, round 3 gets 2021.
 - Final gate: 2026. Opened once in the whole project, for one finalist that survived its round chunk.
-- A round that freezes nothing opens nothing, and its chunk moves to the next round.
+- A round that freezes nothing opens nothing, and the next round takes the first chunk that is still closed.
 
 ## Rounds
 The owner asked to keep searching over thousands of patterns and to alternate shown and hidden data, so that luck is ruled out.
@@ -43,6 +43,19 @@ The owner asked to keep searching over thousands of patterns and to alternate sh
 Grid: every pattern x 3 entries (REJ, MID, EDGE) x 2 stops (ZONE, SWEEP) x 4 targets (1R, 2R, 3R, LIQ) x 2 timeframes (5m, 15m).
 P18 runs on 1m only. Extra target OPP for P03, P07 and P15, extra target MM for P12.
 Total: 18 x 48 + 24 + 3 x 12 + 12 = 936 cells. This is the number of trials used in every correction.
+
+## Round 2 search space and rule (written before any result)
+- Zone kinds: OB, FVG, GOLD, BB, IFVG. Timeframes 5m and 15m. Entries REJ, MID, EDGE. Stops ZONE, SWEEP. Targets 1R, 2R, 3R, LIQ.
+- Filters, at most one from each family and at most 3 in total: break (MSS, BOS); sweep (any, previous day, Asia, 4-hour, swing, equal lows/highs);
+  gap in the leg; inducement; second shift; double level (`eq`); half of the range (cheap, expensive); 1-hour direction (with, against);
+  daily bias with; CRT with; hour in New York (20-01, 02-04, 08-10, 13-15).
+- That is 1,338 filter sets x 240 = 321,120 cells. Cells under 200 trades in 2022 to 2025 are not scored, but the full count is used in the corrections.
+- Pick inside a split: on the 8 shown blocks n >= 100, mean net R > 0, profit factor >= 1.10, at least half of the 24 sibling cells (same filters,
+  kind and timeframe) positive; then the highest win rate. The pick is scored by mean net R on the 8 hidden blocks.
+- PBO is the share of splits where the pick lands at or below the median cell of the hidden blocks. A split with no pick counts as a failure.
+  The round is void unless PBO < 0.20 and the pick makes money on the hidden blocks in at least 80% of the splits.
+- If the round stands: the round 1 selection rule on all of 2022 to 2025 (positive in at least 3 of 4 years), at most 3 cells, each with a different filter set or kind.
+- Hidden chunks are used in the order 2017-2018, 2019-2020, 2021. Each round that froze something opens the first chunk that is still closed.
 
 ## Costs
 Buy at ask, sell at bid, from the broker's own ticks. Market orders and stops slip half the mean spread of that minute.
@@ -88,3 +101,5 @@ Every win rate in the report is shown next to that number.
 - v1.3 (2026-12-30, before any result was opened, owner's answers): trades last 2 hours at most; all hours of the day; quality before number of trades;
   results also shown in dollars for 0.01 lot (1 ounce); up to three rounds, each with its own hidden chunk, and 2026 as the one final gate.
 - v1.4 (2026-12-30, before any result was opened): extra checks and the q5 disclosure added. No selection or pass rule changed.
+- v1.5 (2026-12-30, before any result was opened): round 2 filters, pick rule and cell count written out; a second condition added to PBO (the pick must also make
+  money on the hidden blocks in 80% of the splits), which only makes the test harder; the order of the hidden chunks written out.
