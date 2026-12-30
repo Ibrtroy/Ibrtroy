@@ -27,6 +27,7 @@ NEWS = Path(__file__).resolve().parent.parent / "02_data" / "output" / "news.csv
 SEC, DAY = 10 ** 9, 86_400 * 10 ** 9
 MULT, PRICE, DIST = 0, 1, 2  # how a target is given: multiple of the risk, price, distance from the fill
 COPIES, EPS = 200, 1e-9
+FOREVER = 2 ** 62  # ns; added to a time of this century it still fits int64
 TRIED, TRIED_Q5 = 543_458, 543_769
 SESSIONS, DAYS = ("ALL", "NY", "REST"), ("ALL", "busy", "calm")
 LEADS = {"X50": (5, "OPEN_WITH+T08", 1.5, 0.5), "NY1000": (5, "H4_WITH+D_WITH", 1.5, np.inf)}  # tf, filters, stop U, target R
@@ -93,7 +94,7 @@ def load_month(p):
 # rules 1, 2 and 6 on ticks
 
 @nb.njit(parallel=True, cache=False)
-def _walk(T, bid, ask, dec, d, friday, stop, stop_is_price, tgt, mode):
+def _walk(T, bid, ask, dec, d, friday, close, hold_ns, stop, stop_is_price, tgt, mode):
     """One pass over the ticks of each trade for all its stops and targets. Prices times d, so a long and a short read alike."""
     n, S, G, N = len(dec), stop.shape[1], tgt.shape[2], len(T)
     fill, slip_in, spread = np.full(n, np.nan), np.full(n, np.nan), np.full(n, np.nan)
@@ -133,8 +134,8 @@ def _walk(T, bid, ask, dec, d, friday, stop, stop_is_price, tgt, mode):
                 if not np.isnan(tp[s, g]):
                     live[s, g] = True
                     left += 1
-        hold = fill_t[i] + 7200 * SEC
-        limit = min(hold, friday[i])
+        hold = fill_t[i] + hold_ns
+        limit = min(hold, close[i])
         j = i0 + 1
         lo, hi = -np.inf, np.inf
         stale = True
@@ -156,7 +157,7 @@ def _walk(T, bid, ask, dec, d, friday, stop, stop_is_price, tgt, mode):
                         k = j + 1
                         while k < N and T[k] < T[j] + SEC:
                             k += 1
-                        if k < N and T[k] < friday[i]:
+                        if k < N and T[k] < close[i]:
                             out, when = min(v, d[i] * (side[k] / 1000.0)), T[k]
                     for g in range(G):
                         if live[s, g] and (stopped or v >= tp[s, g] - EPS):
@@ -168,7 +169,7 @@ def _walk(T, bid, ask, dec, d, friday, stop, stop_is_price, tgt, mode):
                             left -= 1
             j += 1
         if left > 0 and j < N:  # without a tick after the limit the trade cannot be finished
-            e = j if hold < friday[i] and T[j] < friday[i] else j - 1
+            e = j if hold < close[i] and T[j] < close[i] else j - 1
             out = d[i] * (side[e] / 1000.0)
             for s in range(S):
                 for g in range(G):
@@ -190,16 +191,19 @@ def _utc(ny):
     return _ns(ny.tz_localize(engine.NY).tz_convert("UTC").tz_localize(None))
 
 
-def walk(ticks, dec, d, stop, stop_is_price, tgt, mode):
+def walk(ticks, dec, d, stop, stop_is_price, tgt, mode, hold=7200 * SEC, friday_close=True):
+    """hold None: no time exit. Friday 16:45 always ends new entries, and open trades only if friday_close."""
     ny = _ny(dec)
     friday = _utc(ny.normalize() + pd.to_timedelta((4 - ny.day_of_week) % 7, unit="D") + pd.Timedelta("16:45:00"))
     out = _walk(*(np.ascontiguousarray(a) for a in ticks), np.asarray(dec, np.int64), np.asarray(d, np.int64), friday,
+                friday if friday_close else np.full_like(friday, FOREVER), FOREVER if hold is None else hold,
                 np.ascontiguousarray(stop, float), stop_is_price, np.ascontiguousarray(tgt, float), np.asarray(mode, np.int64))
     return dict(zip(("fill", "fill_t", "slip_in", "spread", "risk", "R", "exit", "slip_stop"), out))
 
 
-def resolve(dec, d, stop, stop_is_price, tgt, mode, allowed):
-    """walk() month by month (New York month of the decision), with the first week of the next month joined."""
+def resolve(dec, d, stop, stop_is_price, tgt, mode, allowed, following=None, **exits):
+    """walk() month by month (New York month of the decision), with the first week of the next month joined,
+    or `following` whole months."""
     empty = np.zeros(0, np.int64)
     res = walk((empty, empty, empty), dec, d, stop, stop_is_price, tgt, mode)  # all "no trade"
     month = np.asarray(_ny(dec).to_period("M").astype(str))
@@ -208,11 +212,18 @@ def resolve(dec, d, stop, stop_is_price, tgt, mode, allowed):
         if not len(i):
             continue
         ticks = load_month(p)
-        if p + 1 in allowed:
+        if following is not None:
+            parts = [ticks]
+            for k in range(1, following + 1):
+                if p + k not in allowed:
+                    break
+                parts.append(load_month(p + k))
+            ticks = tuple(np.concatenate(a) for a in zip(*parts))
+        elif p + 1 in allowed:
             more = load_month(p + 1)
             cut = np.searchsorted(more[0], _ns(pd.DatetimeIndex([(p + 1).start_time]))[0] + 7 * DAY)
             ticks = tuple(np.concatenate([a, b[:cut]]) for a, b in zip(ticks, more))
-        for key, a in walk(ticks, dec[i], d[i], stop[i], stop_is_price, tgt[i], mode).items():
+        for key, a in walk(ticks, dec[i], d[i], stop[i], stop_is_price, tgt[i], mode, **exits).items():
             res[key][i] = a
     return res
 
@@ -283,7 +294,7 @@ def draw(minutes, dt, news, dec, seed=1):
     return out
 
 
-def build(meta, stop, stop_is_price, tgt, mode, ctx, allowed, seed=1):
+def build(meta, stop, stop_is_price, tgt, mode, ctx, allowed, seed=1, **exits):
     """Signals (meta: dec, d, hour) to trades and their copies under all nine rules but the session and day-type cuts."""
     mode = np.asarray(mode, np.int64)
     news = ctx["news"]
@@ -293,7 +304,7 @@ def build(meta, stop, stop_is_price, tgt, mode, ctx, allowed, seed=1):
     removed = dict(signals=len(meta), news=len(meta) - len(ok))
     meta, stop, tgt = meta.iloc[ok].reset_index(drop=True), np.asarray(stop, float)[ok], np.asarray(tgt, float)[ok]
     dec, d = meta.dec.to_numpy(np.int64), meta.d.to_numpy(np.int64)
-    s = resolve(dec, d, stop, stop_is_price, tgt, mode, allowed)
+    s = resolve(dec, d, stop, stop_is_price, tgt, mode, allowed, **exits)
     late = (s["fill_t"] >= 0) & blocked(s["fill_t"], news)  # rule 4 at the fill too
     removed["news"] += int(late.sum())
     for key in ("R", "slip_stop", "risk", "fill", "slip_in", "spread"):
@@ -309,9 +320,12 @@ def build(meta, stop, stop_is_price, tgt, mode, ctx, allowed, seed=1):
         dist[:, :, g] = v * s["risk"] if mode[g] == MULT else d[:, None] * (v - s["fill"][:, None]) if mode[g] == PRICE else v
     dist[np.isnan(s["R"])] = np.nan
     picks = draw(ctx["minutes"], ctx["days"], news, dec, seed)
-    c = resolve(picks.ravel(), np.repeat(d, COPIES), np.repeat(s["risk"], COPIES, 0), False, np.repeat(dist, COPIES, 0),
-                np.full(G, DIST), allowed)
-    c["R"][(c["fill_t"] >= 0) & blocked(c["fill_t"], news)] = np.nan
+    dist = np.repeat(dist, COPIES, 0)
+    c = resolve(picks.ravel(), np.repeat(d, COPIES), np.repeat(s["risk"], COPIES, 0), False, dist, np.full(G, DIST), allowed, **exits)
+    shut = (c["fill_t"] >= 0) & blocked(c["fill_t"], news)
+    still = ~np.isnan(c["risk"])[:, :, None] & ~np.isnan(dist) & np.isnan(c["R"]) & ~shut[:, None, None]  # open at the last tick
+    s["copy_open"] = np.moveaxis(still.reshape(n, COPIES, S, G), 1, 3)
+    c["R"][shut] = np.nan
     s["R_copy"] = np.moveaxis(c["R"].reshape(n, COPIES, S, G), 1, 3).astype(np.float32)
     s["copy_day"] = (c["fill_t"] // DAY).reshape(n, COPIES).astype(np.int32)
     s.update(meta=meta, type=type_of(dec, ctx["days"]), removed=removed)
@@ -425,10 +439,10 @@ def lesson_inputs(meta, tf, stops, targets):
     return dec, stop, np.repeat(np.stack(one, 1)[:, None, :], len(stops), 1), mode
 
 
-def lesson_set(x, tf, stops, targets, ctx, allowed, seed):
+def lesson_set(x, tf, stops, targets, ctx, allowed, seed, **exits):
     meta = x.reset_index(drop=True)
     meta["dec"], stop, tgt, mode = lesson_inputs(meta, tf, stops, targets)
-    return build(meta, stop, True, tgt, mode, ctx, allowed, seed)
+    return build(meta, stop, True, tgt, mode, ctx, allowed, seed, **exits)
 
 
 def lead_signals(m1, name):
