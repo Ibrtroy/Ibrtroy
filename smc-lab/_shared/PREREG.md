@@ -126,6 +126,27 @@ The owner asked for one test: the default pattern of the indicator, left open un
 - Reported next to it, no rule: the same signals with the 2 hour limit, New York open and the rest, busy and calm days, buys and sells, how long trades last, the longest losing run, dollars for 0.01 lot.
 - Tries: 543,458 + 1 = 543,459 (543,770 with q5).
 
+## Forward record: new prices only (written 2026-12-30, before any of these prices existed in the lab)
+
+No hidden year is left, so patterns are now judged on prices that did not exist when the rules were fixed. Nothing here is traded, it is a paper record.
+
+- Start: signals from 2026-12-30 00:00 UTC. The last price ever seen before was 2026-12-29 23:59 UTC. Detection always starts at 2026-07-01, so every run finds the same signals.
+- Only finished calendar months are read, from the broker's tick archive, once a month.
+- Three cells, all fixed now, with the entry rules, fills, spread, slippage and news windows of round 4:
+
+| Cell | What | Trades a week in the past | Stopped as rejected if mean is 0 or less at | Judged once at |
+|---|---|---|---|---|
+| D | the indicator default: Breaker 5m, SWEEP stop, 2R, 2 hour limit | 4.1 | 100 trades | 250 trades |
+| O | the same, open until target or stop | 2.5 | 300 trades | 800 trades |
+| X | X50 of round 4 (close through a 50 $ level), 2 hour limit | 1.0 | 50 trades | 125 trades |
+
+- The numbers of trades give an 80% chance to notice a true edge of 0.15 R with the spread of results seen so far and three cells at 5% together. A smaller edge would be missed. Expected time: about 14 months for D, 6 years for O, 2.4 years for X.
+- Survived on new prices: at its judging number a cell has a 98.33% lower bound (1 - 0.05 / 3, whole days resampled) above 0, a mean above the 95th percentile of 200 random copies and a profit factor of at least 1.10.
+  A mean above 0 without that is unproven, a mean of 0 or less is rejected. Before its number a cell is only "recording", whatever its result looks like.
+- Judged and stopped cells keep their verdict. No cell, target, filter or number is changed during the record. A new idea is a new cell with its own start date and counts as one more try.
+- The log only grows. A run that finds a different value for a trade already in the log stops with an error.
+- A trade that is still open, and every signal after it, waits for the next month.
+
 ## Costs
 Buy at ask, sell at bid, from the broker's own ticks. Market orders and stops slip half the mean spread of that minute.
 A stop jumped by a gap fills at the first price after it. Stop and target in the same minute counts as a stop. No commission
@@ -191,3 +212,4 @@ Every win rate in the report is shown next to that number.
 - v1.8 (2026-12-30): round 5, one cell without the 2 hour limit, written before it was run.
 - Round 5 result (2026-12-30): 1,327 trades, win 33.1%, break-even 34.4%, mean -0.040 R (A -0.045, B -0.037), random mean -0.045, 95th percentile +0.016, 4 of 10 years positive: rejected, none of the six conditions holds.
   With 0.01 lot the ten years add up to +180 $, all of it from 2026 where stops are wide (-183 $ before). All trades were rebuilt with separate plain code, same numbers.
+- v1.9 (2026-12-30): forward record of three fixed cells on prices from 2026-12-30.
