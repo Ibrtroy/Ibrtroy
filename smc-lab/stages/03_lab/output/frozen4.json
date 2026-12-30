@@ -1,0 +1,38 @@
+[
+ {
+  "type": "lesson",
+  "pattern": "P13",
+  "tf": 5,
+  "stop": "SWEEP",
+  "target": "2R",
+  "session": "REST",
+  "day": "calm"
+ },
+ {
+  "type": "lesson",
+  "pattern": "P14",
+  "tf": 5,
+  "stop": "SWEEP",
+  "target": "3R",
+  "session": "ALL",
+  "day": "ALL"
+ },
+ {
+  "type": "lead",
+  "pattern": "X50",
+  "tf": 5,
+  "stop": "1.5U",
+  "target": "0.5R",
+  "session": "ALL",
+  "day": "ALL"
+ },
+ {
+  "type": "lead",
+  "pattern": "NY1000",
+  "tf": 5,
+  "stop": "1.5U",
+  "target": "none",
+  "session": "ALL",
+  "day": "ALL"
+ }
+]
