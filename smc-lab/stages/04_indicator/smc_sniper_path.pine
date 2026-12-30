@@ -1,0 +1,746 @@
+//@version=6
+// SMC Sniper Path: implements smc-lab/_shared/SPEC.md on closed bars only. Bar times are bar opens; prices are bid.
+indicator("SMC Sniper Path", shorttitle="SMC Path", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500, max_bars_back=1100)
+
+const string NY = "America/New_York"
+const string G1 = "العرض | Display"
+const string G2 = "القواعد | Rules"
+const string G3 = "الصفقة | Trade"
+const int PIV = 5
+
+theme = input.string("Light", "الثيم | Theme", options=["Light", "Dark"], group=G1)
+pattern = input.string("Sweep + Shift + OB", "النموذج | Pattern", options=["Sweep + Shift + OB", "Sweep + Shift + FVG", "Shift + OB", "Continuation OB (BOS)", "Breaker", "Inverted FVG"], group=G2)
+reqPD = input.bool(false, "اشترط سحب قمة/قاع أمس | Require previous-day sweep", group=G2)
+reqGap = input.bool(false, "اشترط فجوة في الموجة | Require gap in the leg", group=G2)
+reqIdm = input.bool(false, "اشترط سيولة مغرية | Require inducement", group=G2)
+reqHtf = input.bool(false, "اشترط توافق فريم الساعة | Require HTF agreement", group=G2)
+sessSel = input.string("All", "الجلسة | Session", options=["All", "London", "New York open", "Both"], group=G2)
+stopMode = input.string("Zone", "الوقف | Stop", options=["Zone", "Sweep"], group=G3)
+target = input.string("2R", "الهدف | Target", options=["1R", "2R", "3R", "Liquidity", "Opposite side"], group=G3)
+maxHours = input.float(2.0, "أقصى مدة للصفقة بالساعات / Max hold (hours)", minval=0.25, step=0.25, group=G3)
+spr = input.float(0.16, "السبريد (بوحدة السعر) | Spread (price units)", minval=0.0, step=0.01, tooltip="الافتراضي للذهب في حساب Standard (XAUUSDm): متوسط السبريد في 2024-11 و2024-12. غيّره حسب حسابك.", group=G3)
+nPast = input.int(3, "عدد الأفكار المنتهية | Past ideas", minval=0, maxval=10, group=G1)
+showPanel = input.bool(true, "لوحة الخطوات | Show panel", group=G1)
+showPD = input.bool(true, "قمة وقاع أمس | Show PDH/PDL", group=G1)
+dbg = input.bool(false, "Debug export", tooltip="للمطورين فقط: يصدّر الأحداث لمقارنتها بمحرك الاختبار. اتركه مغلقاً.", group=G1)
+
+dark = theme == "Dark"
+// blue / red pass the colour-blind and 3:1 contrast checks on white and on dark; text stays in ink
+cInk = dark ? color.rgb(239, 239, 239) : color.rgb(25, 25, 25)
+cMuted = dark ? color.rgb(156, 156, 156) : color.rgb(102, 102, 102)
+cZone = dark ? color.rgb(57, 135, 229) : color.rgb(42, 120, 214)
+cRed = dark ? color.rgb(230, 103, 103) : color.rgb(208, 59, 59)
+cZoneBg = color.new(cZone, dark ? 82 : 88)
+cWinBg = color.new(cMuted, dark ? 80 : 86)
+cLossBg = color.new(cRed, dark ? 80 : 86)
+cLine = color.new(cMuted, 20)
+cClear = color.new(color.white, 100)
+cPanel = dark ? color.rgb(19, 23, 34) : color.white
+
+type Piv
+    int bar
+    float px
+    bool broken = false
+
+type Brk
+    int dir
+    int p
+    float px
+    int t
+    bool bos
+
+// top, bot, L0 are "signed" prices (dir * price), so one set of rules serves both sides.
+type Zone
+    int uid
+    int born
+    int dir
+    string kind
+    float top
+    float bot
+    float L0
+    int o
+    int left
+    bool bos
+    int sweep
+    bool gap
+    bool idm
+    int htf
+    float buf
+    float swPx
+    int swFrom
+    int swBar
+    float brPx
+    int brFrom
+    int brBar
+    bool weak = false
+    bool used = false
+    float opp = na
+    float liqFix = na
+
+type Draw
+    int uid
+    box zbox = na
+    line mid = na
+    line swl = na
+    label swt = na
+    line brl = na
+    label brt = na
+    box win = na
+    box loss = na
+    label tagE = na
+    label tagS = na
+    label tagT = na
+    label res = na
+
+type Trade
+    Zone z
+    Draw d
+    float stop
+    float liq
+    float opp
+    float entry = na
+    float tp = na
+    int entryBar = 0
+    int entryTime = 0
+    bool filled = false
+
+f_px(float p) => na(syminfo.mintick) ? str.tostring(p, p > 100 ? "#.##" : "#.#####") : str.tostring(p, format.mintick)
+f_num(float x) => na(x) ? "null" : str.tostring(x, "#.##########")
+f_ev(string s) =>
+    if dbg
+        alert("EV|" + s, alert.freq_all)
+f_bit(int m, int b) => math.floor(m / b) % 2 == 1
+f_or(int a, int b) =>
+    int r = 0
+    for k = 0 to 4
+        int v = int(math.pow(2, k))
+        if f_bit(a, v) or f_bit(b, v)
+            r += v
+    r
+f_lo(int d, int k) => d > 0 ? low[k] : -high[k]
+f_hi(int d, int k) => d > 0 ? high[k] : -low[k]
+
+f_tags(Draw d) =>
+    label.delete(d.tagE)
+    label.delete(d.tagS)
+    label.delete(d.tagT)
+f_kill(Draw d) =>
+    if not na(d)
+        box.delete(d.zbox)
+        line.delete(d.mid)
+        line.delete(d.swl)
+        label.delete(d.swt)
+        line.delete(d.brl)
+        label.delete(d.brt)
+        box.delete(d.win)
+        box.delete(d.loss)
+        label.delete(d.res)
+        f_tags(d)
+
+// ───────── 1. levels ─────────
+int nyH = hour(time, NY)
+// feeds disagree on time_close (some give next open minus 1 ms), so the bar end comes from the timeframe
+int barEnd = time + timeframe.in_seconds() * 1000
+int shifted = time + 25200000
+int dKey = year(shifted, NY) * 10000 + month(shifted, NY) * 100 + dayofmonth(shifted, NY)
+int bKey = dKey * 10 + int(math.floor(((nyH + 7) % 24) / 4))
+var float dH = na
+var float dL = na
+var int dHb = 0
+var int dLb = 0
+var float pdh = na
+var float pdl = na
+var int pdhB = 0
+var int pdlB = 0
+var int lastD = 0
+var int dayStart = 0
+bool newDay = dKey != lastD
+if newDay
+    if lastD != 0
+        pdh := dH
+        pdl := dL
+        pdhB := dHb
+        pdlB := dLb
+    lastD := dKey
+    dayStart := bar_index
+    dH := high
+    dL := low
+    dHb := bar_index
+    dLb := bar_index
+else
+    if high > dH
+        dH := high
+        dHb := bar_index
+    if low < dL
+        dL := low
+        dLb := bar_index
+
+var float qH = na
+var float qL = na
+var int qHb = 0
+var int qLb = 0
+var float h4h = na
+var float h4l = na
+var int h4hB = 0
+var int h4lB = 0
+var int lastQ = 0
+if bKey != lastQ
+    if lastQ != 0
+        h4h := qH
+        h4l := qL
+        h4hB := qHb
+        h4lB := qLb
+    lastQ := bKey
+    qH := high
+    qL := low
+    qHb := bar_index
+    qLb := bar_index
+else
+    if high > qH
+        qH := high
+        qHb := bar_index
+    if low < qL
+        qL := low
+        qLb := bar_index
+
+var float aH = na
+var float aL = na
+var int aHb = 0
+var int aLb = 0
+var float ah = na
+var float al = na
+var int ahB = 0
+var int alB = 0
+var int aKey = 0
+var bool aOpen = false
+bool inAsia = nyH >= 20 or nyH < 2
+if aOpen and (not inAsia or dKey != aKey)
+    ah := aH
+    al := aL
+    ahB := aHb
+    alB := aLb
+    aOpen := false
+if inAsia
+    if not aOpen
+        aOpen := true
+        aKey := dKey
+        aH := high
+        aL := low
+        aHb := bar_index
+        aLb := bar_index
+    else
+        if high > aH
+            aH := high
+            aHb := bar_index
+        if low < aL
+            aL := low
+            aLb := bar_index
+
+// 1-hour structure built from chart bars: only closed hours, identical on every engine, cannot repaint.
+var float[] hHs = array.new<float>()
+var float[] hLs = array.new<float>()
+var float cH = na
+var float cL = na
+var float cC = na
+var int cKey = 0
+var bool cDone = true
+var float hmh = na
+var float hml = na
+var bool hmhB = false
+var bool hmlB = false
+var int htfDir = 0
+int hKey = int(math.floor(time / 3600000))
+bool newHour = hKey != cKey
+bool hourEnds = barEnd >= (hKey + 1) * 3600000
+float[] doneH = array.new<float>()
+float[] doneL = array.new<float>()
+float[] doneC = array.new<float>()
+if newHour
+    if not cDone
+        doneH.push(cH)
+        doneL.push(cL)
+        doneC.push(cC)
+    cKey := hKey
+    cDone := false
+    cH := high
+    cL := low
+    cC := close
+else
+    cH := math.max(cH, high)
+    cL := math.min(cL, low)
+    cC := close
+if hourEnds and not cDone
+    cDone := true
+    doneH.push(cH)
+    doneL.push(cL)
+    doneC.push(cC)
+if doneH.size() > 0
+    for i = 0 to doneH.size() - 1
+        hHs.push(doneH.get(i))
+        hLs.push(doneL.get(i))
+        if hHs.size() > 2 * PIV + 1
+            hHs.shift()
+            hLs.shift()
+        if hHs.size() == 2 * PIV + 1
+            float ph = hHs.get(PIV)
+            float pl = hLs.get(PIV)
+            bool isH = true
+            bool isL = true
+            for j = 1 to PIV
+                isH := isH and ph > hHs.get(PIV - j) and ph >= hHs.get(PIV + j)
+                isL := isL and pl < hLs.get(PIV - j) and pl <= hLs.get(PIV + j)
+            if isH
+                hmh := ph
+                hmhB := false
+            if isL
+                hml := pl
+                hmlB := false
+        float hc = doneC.get(i)
+        if not hmhB and hc > hmh
+            hmhB := true
+            htfDir := 1
+        else if not hmlB and hc < hml
+            hmlB := true
+            htfDir := -1
+
+// ───────── 2. pivots ─────────
+float atr = ta.atr(14)
+// ta.* must run on every bar, and v6 skips the right side of `and`, so each one gets its own line
+float hi5 = ta.highest(high, PIV)
+float lo5 = ta.lowest(low, PIV)
+float hi2 = ta.highest(high, 2)
+float lo2 = ta.lowest(low, 2)
+bool isPH = high[PIV] > hi5[PIV + 1] and high[PIV] >= hi5
+bool isPL = low[PIV] < lo5[PIV + 1] and low[PIV] <= lo5
+bool isSH = high[2] > hi2[3] and high[2] >= hi2
+bool isSL = low[2] < lo2[3] and low[2] <= lo2
+var Piv[] mhs = array.new<Piv>()
+var Piv[] mls = array.new<Piv>()
+var Piv[] shs = array.new<Piv>()
+var Piv[] sls = array.new<Piv>()
+if isPH
+    mhs.push(Piv.new(bar_index - PIV, high[PIV]))
+    if mhs.size() > 5
+        mhs.shift()
+if isPL
+    mls.push(Piv.new(bar_index - PIV, low[PIV]))
+    if mls.size() > 5
+        mls.shift()
+if isSH
+    shs.push(Piv.new(bar_index - 2, high[2]))
+    if shs.size() > 100
+        shs.shift()
+if isSL
+    sls.push(Piv.new(bar_index - 2, low[2]))
+    if sls.size() > 100
+        sls.shift()
+
+// ───────── 3. sweep mask ─────────
+// Returns the mask plus the deepest swept level (real price) and the bar it comes from.
+f_sweep(int d, Piv[] pivs, float pd, int pdB, float asia, int asiaB, float h4, int h4B) =>
+    float lo = f_lo(d, 0)
+    float cl = d * close
+    int mask = 0
+    float deep = na
+    int src = 0
+    if pivs.size() > 0
+        for i = 0 to pivs.size() - 1
+            Piv p = pivs.get(i)
+            float v = d * p.px
+            if lo < v and cl > v
+                mask := f_or(mask, 1)
+                if na(deep) or v < deep
+                    deep := v
+                    src := p.bar
+    float[] lv = array.from(d * pd, d * asia, d * h4)
+    int[] lb = array.from(pdB, asiaB, h4B)
+    for i = 0 to 2
+        float v = lv.get(i)
+        if lo < v and cl > v
+            mask += i == 0 ? 2 : i == 1 ? 4 : 8
+            if na(deep) or v < deep
+                deep := v
+                src := lb.get(i)
+    if pivs.size() > 1
+        Piv a = pivs.get(pivs.size() - 1)
+        Piv b = pivs.get(pivs.size() - 2)
+        float v = math.min(d * a.px, d * b.px)
+        if math.abs(a.px - b.px) <= 0.15 * atr and lo < v and cl > v
+            mask += 16
+            if na(deep) or v < deep
+                deep := v
+                src := d * a.px == v ? a.bar : b.bar
+    [mask, d * deep, src]
+
+[swL, swLpx, swLfrom] = f_sweep(1, mls, pdl, pdlB, al, alB, h4l, h4lB)
+[swH, swHpx, swHfrom] = f_sweep(-1, mhs, pdh, pdhB, ah, ahB, h4h, h4hB)
+
+var Zone[] zones = array.new<Zone>()
+var Brk pend = na
+var int idir = 0
+var int uid = 0
+var Trade tr = na
+var Draw idea = na
+var Draw[] past = array.new<Draw>()
+var int nT = 0
+var int nW = 0
+var float sumR = 0.0
+// the finished trade stays on screen (and ticked in the panel) until a new idea replaces it
+var bool doneShown = false
+var bool doneSweep = false
+bool longSig = false
+bool shortSig = false
+
+f_ok(Zone z) =>
+    string want = pattern == "Sweep + Shift + FVG" ? "FVG" : pattern == "Breaker" ? "BB" : pattern == "Inverted FVG" ? "IFVG" : "OB"
+    bool typeOk = pattern == "Breaker" or pattern == "Inverted FVG" or (pattern == "Continuation OB (BOS)" ? z.bos : not z.bos)
+    bool sweepOk = not str.startswith(pattern, "Sweep") or z.sweep > 0
+    z.kind == want and typeOk and sweepOk and (target != "Opposite side" or not na(z.opp)) and (not reqPD or f_bit(z.sweep, 2)) and (not reqGap or z.gap) and (not reqIdm or z.idm) and (not reqHtf or z.htf == z.dir)
+
+f_zoneDraw(Zone z) =>
+    Draw g = Draw.new(z.uid)
+    int d = z.dir
+    float top = d > 0 ? z.top : -z.bot
+    float bot = d > 0 ? z.bot : -z.top
+    bool flipped = z.kind == "BB" or z.kind == "IFVG"
+    if not flipped
+        if z.sweep > 0 and not na(z.swPx)
+            int x1 = math.max(z.swFrom, z.swBar - 60)
+            g.swl := line.new(x1, z.swPx, z.swBar, z.swPx, color=cLine, width=1)
+            g.swt := label.new(int(math.floor((x1 + z.swBar) / 2)), z.swPx, "SWP", style=d > 0 ? label.style_label_up : label.style_label_down, color=cClear, textcolor=cMuted, size=size.tiny, tooltip="سحب سيولة: ذيل الشمعة تجاوز هذا المستوى ثم أقفلت الشمعة راجعة عنه.")
+        g.brl := line.new(z.brFrom, z.brPx, z.brBar, z.brPx, color=cLine, width=1)
+        g.brt := label.new(int(math.floor((z.brFrom + z.brBar) / 2)), z.brPx, z.bos ? "B/BOS" : "M/SHIFT", style=d > 0 ? label.style_label_down : label.style_label_up, color=cClear, textcolor=cMuted, size=size.tiny, tooltip=z.bos ? "استمرار الاتجاه: إغلاق تجاوز آخر قمة أو قاع في نفس اتجاه السوق." : "تغيّر الاتجاه: أول إغلاق يكسر آخر قمة أو قاع عكس الاتجاه السابق.")
+    string name = z.kind == "IFVG" ? "iFVG" : z.kind
+    g.zbox := box.new(z.left, top, bar_index + 1, bot, border_color=color.new(cZone, 55), bgcolor=cZoneBg, text=name, text_color=cInk, text_size=size.small, text_halign=text.align_left, text_valign=d > 0 ? text.align_bottom : text.align_top)
+    g.mid := line.new(z.left, (top + bot) / 2, bar_index + 1, (top + bot) / 2, color=color.new(cZone, 40), style=line.style_dotted)
+    g
+
+f_extend(Draw g, int x) =>
+    box.set_right(g.zbox, x)
+    line.set_x2(g.mid, x)
+
+// all arguments signed; na when the chosen target does not exist
+f_tp(float entry, float risk, float liq, float opp) =>
+    target == "Liquidity" ? liq : target == "Opposite side" ? opp : entry + (target == "1R" ? 1 : target == "2R" ? 2 : 3) * risk
+
+f_tag(int x, float y, string txt, color c, string tip) => label.new(x, y, txt, style=label.style_label_left, color=cClear, textcolor=c, size=size.small, tooltip=tip)
+
+// entry, stop, tp are signed prices
+f_tradeDraw(Draw g, int d, int left, float entry, float stop, float tp) =>
+    box.delete(g.win)
+    box.delete(g.loss)
+    f_tags(g)
+    float e = d * entry
+    float s = d * stop
+    float t = d * tp
+    int x = bar_index + 1
+    g.win := box.new(left, math.max(e, t), x, math.min(e, t), border_color=cClear, bgcolor=cWinBg)
+    g.loss := box.new(left, math.max(e, s), x, math.min(e, s), border_color=cClear, bgcolor=cLossBg)
+    g.tagE := f_tag(x, e, "ENTRY " + f_px(e), cInk, "سعر الدخول: افتتاح الشمعة التالية لشمعة الإشارة.")
+    g.tagS := f_tag(x, s, "SL " + f_px(s), cInk, "وقف الخسارة: إذا وصله السعر انتهت الفكرة بخسارة محددة.")
+    g.tagT := f_tag(x, t, "TP " + f_px(t) + " · " + str.tostring(math.abs(tp - entry) / math.abs(entry - stop), "#.#") + "R", cInk, "الهدف، و R يعني كم ضعف مسافة الوقف.")
+
+f_tradeMove(Draw g, int x) =>
+    box.set_right(g.win, x)
+    box.set_right(g.loss, x)
+    label.set_x(g.tagE, x)
+    label.set_x(g.tagS, x)
+    label.set_x(g.tagT, x)
+    f_extend(g, x)
+
+f_stripTags() =>
+    if past.size() > 0
+        for i = 0 to past.size() - 1
+            f_tags(past.get(i))
+
+if barstate.isconfirmed
+    // ───────── open trade ─────────
+    if not na(tr)
+        int d = tr.z.dir
+        if not tr.filled
+            float entry = d > 0 ? open + spr : -open
+            float risk = entry - tr.stop
+            float tp = f_tp(entry, risk, tr.liq, tr.opp)
+            bool farEnough = target == "Liquidity" or target == "Opposite side" ? tp - entry >= risk : true
+            if risk > 0 and spr <= 0.2 * risk and farEnough
+                tr.entry := entry
+                tr.tp := tp
+                tr.filled := true
+                tr.entryBar := bar_index
+                tr.entryTime := time
+                f_tradeDraw(tr.d, d, bar_index, entry, tr.stop, tp)
+            else
+                f_kill(tr.d)
+                tr := na
+    if not na(tr)
+        int d = tr.z.dir
+        // shorts are closed at the ask
+        float opT = d > 0 ? open : -(open + spr)
+        float loT = d > 0 ? low : -(high + spr)
+        float hiT = d > 0 ? high : -(low + spr)
+        float exit = na
+        int limit = tr.entryTime + int(maxHours * 3600000)
+        // exitBar stays on this bar unless a data gap jumped the limit: then the last bar inside it was the previous one
+        int exitBar = bar_index
+        if time >= limit
+            exit := d > 0 ? close[1] : -(close[1] + spr)
+            exitBar := bar_index - 1
+        else if opT <= tr.stop
+            exit := opT
+        else if loT <= tr.stop
+            exit := tr.stop
+        else if hiT >= tr.tp
+            exit := tr.tp
+        else if dayofweek(barEnd, NY) == dayofweek.friday and hour(barEnd, NY) * 60 + minute(barEnd, NY) >= 1005
+            exit := d > 0 ? close : -(close + spr)
+        else if barEnd >= limit
+            exit := d > 0 ? close : -(close + spr)
+        f_tradeMove(tr.d, exitBar + 1)
+        if not na(exit)
+            float r = (exit - tr.entry) / (tr.entry - tr.stop)
+            nT += 1
+            nW += r > 0 ? 1 : 0
+            sumR += r
+            float hiBox = math.max(d * tr.stop, d * tr.tp)
+            int xm = int(math.floor((tr.entryBar + exitBar + 1) / 2))
+            tr.d.res := label.new(xm, hiBox, (r > 0 ? "+" : "") + str.tostring(r, "0.00") + "R", style=label.style_label_down, color=cClear, textcolor=cInk, size=size.small, tooltip="نتيجة الصفقة بمضاعفات المخاطرة بعد خصم السبريد المدخل.")
+            past.push(tr.d)
+            doneShown := nPast > 0
+            doneSweep := tr.z.sweep > 0
+            while past.size() > nPast
+                f_kill(past.shift())
+            tr := na
+
+    // ───────── 4. finish the break of the previous bar ─────────
+    if not na(pend) and pend.t == bar_index - 1
+        int d = pend.dir
+        float L0 = na
+        int ko = 0
+        for k = 1 to math.min(bar_index - pend.p, 1000)
+            if na(L0) or f_lo(d, k) < L0
+                L0 := f_lo(d, k)
+                ko := k
+        int o = bar_index - ko
+        if pend.t - o <= 200
+            int sweep = 0
+            float swPx = na
+            int swFrom = 0
+            int swBar = 0
+            float oppPD = na
+            float oppAS = na
+            for j = math.max(o - 2, 0) to math.min(o + 2, pend.t)
+                int k = bar_index - j
+                int m = d > 0 ? swL[k] : swH[k]
+                if m > 0
+                    sweep := f_or(sweep, m)
+                    // frozen at the sweep bar; a previous-day sweep wins over an Asia sweep
+                    if f_bit(m, 2)
+                        oppPD := d > 0 ? pdh[k] : -pdl[k]
+                    if f_bit(m, 4)
+                        oppAS := d > 0 ? ah[k] : -al[k]
+                    float px = d > 0 ? swLpx[k] : swHpx[k]
+                    if na(swPx) or d * px < d * swPx
+                        swPx := px
+                        swFrom := d > 0 ? swLfrom[k] : swHfrom[k]
+                        swBar := j
+            float best = 0.0
+            int fi = -1
+            if o + 2 <= bar_index
+                for i = o + 2 to bar_index
+                    int k = bar_index - i
+                    float g = f_lo(d, k) - f_hi(d, k + 2)
+                    if g > best
+                        best := g
+                        fi := i
+            int kb = -1
+            for k = ko to ko + 10
+                if d * close[k] < d * open[k]
+                    kb := k
+                    break
+            bool idm = false
+            Piv[] small = d > 0 ? sls : shs
+            if kb >= 0 and small.size() > 0
+                for i = 0 to small.size() - 1
+                    Piv p = small.get(i)
+                    if p.bar > o and p.bar <= pend.t - 2 and d * p.px > f_hi(d, kb)
+                        idm := true
+            for n = 0 to 1
+                bool isOB = n == 0
+                if isOB ? kb >= 0 : fi >= 0
+                    float top = isOB ? f_hi(d, kb) : f_lo(d, bar_index - fi)
+                    float bot = isOB ? f_lo(d, kb) : f_hi(d, bar_index - fi + 2)
+                    int left = isOB ? bar_index - kb : fi - 2
+                    if d * close > bot
+                        uid += 1
+                        Zone z = Zone.new(uid, bar_index, d, isOB ? "OB" : "FVG", top, bot, L0, o, left, pend.bos, sweep, fi >= 0, idm, htfDir, 0.05 * atr, swPx, swFrom, swBar, pend.px, pend.p, pend.t)
+                        z.opp := na(oppPD) ? oppAS : oppPD
+                        zones.push(z)
+                        f_ev('{"e":"zone","time":' + str.tostring(time) + ',"kind":"' + z.kind + '","dir":' + str.tostring(d) + ',"top":' + f_num(d > 0 ? top : -bot) + ',"bottom":' + f_num(d > 0 ? bot : -top) + ',"sweep":' + str.tostring(sweep) + ',"type":"' + (pend.bos ? "BOS" : "MSS") + '","gap":' + str.tostring(fi >= 0) + ',"idm":' + str.tostring(idm) + ',"htf":' + str.tostring(htfDir) + '}')
+    pend := na
+
+    // ───────── 5. update zones born before this bar ─────────
+    Zone sig = na
+    float sigStop = na
+    int i = 0
+    while i < zones.size()
+        Zone z = zones.get(i)
+        int age = bar_index - z.born
+        int d = z.dir
+        float cl = d * close
+        if age == 0
+            i += 1
+        else if age > 100
+            zones.remove(i)
+        else if cl < z.bot
+            zones.remove(i)
+            if z.kind == "OB" or z.kind == "FVG"
+                int nd = -d
+                float L0 = f_lo(nd, 0)
+                for k = 0 to age
+                    L0 := math.min(L0, f_lo(nd, k))
+                uid += 1
+                Zone f = Zone.new(uid, bar_index, nd, z.kind == "OB" ? "BB" : "IFVG", -z.bot, -z.top, L0, z.o, z.left, z.bos, z.sweep, z.gap, z.idm, htfDir, 0.05 * atr, z.swPx, z.swFrom, z.swBar, z.brPx, z.brFrom, z.brBar)
+                if f.kind == "IFVG"
+                    f.liqFix := -z.L0
+                zones.push(f)
+                f_ev('{"e":"zone","time":' + str.tostring(time) + ',"kind":"' + f.kind + '","dir":' + str.tostring(nd) + ',"top":' + f_num(nd > 0 ? f.top : -f.bot) + ',"bottom":' + f_num(nd > 0 ? f.bot : -f.top) + ',"sweep":' + str.tostring(f.sweep) + ',"type":"' + (f.bos ? "BOS" : "MSS") + '","gap":' + str.tostring(f.gap) + ',"idm":' + str.tostring(f.idm) + ',"htf":' + str.tostring(htfDir) + '}')
+        else
+            i += 1
+            if cl <= z.top
+                z.weak := true
+            else if not z.weak and not z.used and f_lo(d, 0) <= (z.top + z.bot) / 2
+                z.used := true
+                float low0 = math.min(z.bot, z.L0)
+                for k = 0 to age
+                    low0 := math.min(low0, f_lo(d, k))
+                float adj = z.buf + (d < 0 ? spr : 0.0)
+                float zStop = z.bot - adj
+                float sStop = low0 - adj
+                // breaker: extreme since the flip bar; inverted gap: where the failed move began
+                float liq = f_hi(d, 0)
+                for k = 0 to z.kind == "BB" ? age : math.min(bar_index - z.o, 1000)
+                    liq := math.max(liq, f_hi(d, k))
+                if z.kind == "IFVG"
+                    liq := z.liqFix
+                f_ev('{"e":"signal","time":' + str.tostring(time) + ',"kind":"' + z.kind + '","dir":' + str.tostring(d) + ',"top":' + f_num(d > 0 ? z.top : -z.bot) + ',"bottom":' + f_num(d > 0 ? z.bot : -z.top) + ',"stop_zone":' + f_num(d * zStop) + ',"stop_sweep":' + f_num(d * sStop) + ',"liq":' + f_num(d * liq) + ',"opp":' + f_num(d * z.opp) + '}')
+                int h = hour(barEnd, NY)
+                bool ldn = h >= 2 and h < 5
+                bool nyo = h >= 8 and h < 11
+                bool inSession = sessSel == "All" or (sessSel == "London" and ldn) or (sessSel == "New York open" and nyo) or (sessSel == "Both" and (ldn or nyo))
+                if na(sig) and na(tr) and inSession and f_ok(z)
+                    sig := z
+                    sigStop := stopMode == "Zone" ? zStop : sStop
+                    tr := Trade.new(z, na, sigStop, liq, z.opp)
+
+    if not na(sig)
+        int d = sig.dir
+        longSig := d > 0
+        shortSig := d < 0
+        if not na(idea) and idea.uid == sig.uid
+            tr.d := idea
+            idea := na
+        else
+            f_kill(idea)
+            idea := na
+            tr.d := f_zoneDraw(sig)
+        f_stripTags()
+        // planned trade from this close; replaced by the real fill on the next bar
+        float est = d > 0 ? close + spr : -close
+        float tpE = f_tp(est, est - sigStop, tr.liq, tr.opp)
+        if est > sigStop and not na(tpE)
+            f_tradeDraw(tr.d, d, bar_index, est, sigStop, tpE)
+        alert("SMC Path " + syminfo.ticker + " " + (d > 0 ? "LONG" : "SHORT") + " | entry: next open (about " + f_px(d * est) + ") | stop " + f_px(d * sigStop) + " | target " + f_px(d * tpE), alert.freq_once_per_bar_close)
+
+    // ───────── 6. new structure break ─────────
+    Piv mh = mhs.size() > 0 ? mhs.last() : na
+    Piv ml = mls.size() > 0 ? mls.last() : na
+    bool up = false
+    bool dn = false
+    if not na(mh)
+        up := not mh.broken and close > mh.px
+    if not up and not na(ml)
+        dn := not ml.broken and close < ml.px
+    if up or dn
+        Piv p = up ? mh : ml
+        int d = up ? 1 : -1
+        bool bos = idir != -d
+        p.broken := true
+        idir := d
+        pend := Brk.new(d, p.bar, p.px, bar_index, bos)
+        f_ev('{"e":"break","time":' + str.tostring(time) + ',"type":"' + (bos ? "BOS" : "MSS") + '","dir":' + str.tostring(d) + ',"pivot":' + f_num(p.px) + '}')
+
+    // ───────── current idea: newest eligible live zone, only while flat ─────────
+    if na(tr)
+        Zone cand = na
+        if zones.size() > 0
+            for k = zones.size() - 1 to 0
+                Zone z = zones.get(k)
+                if not z.weak and not z.used and f_ok(z)
+                    cand := z
+                    break
+        if not na(cand)
+            doneShown := false
+        if na(cand)
+            f_kill(idea)
+            idea := na
+        else if na(idea)
+            idea := f_zoneDraw(cand)
+            f_stripTags()
+        else if idea.uid != cand.uid
+            f_kill(idea)
+            idea := f_zoneDraw(cand)
+            f_stripTags()
+        else
+            f_extend(idea, bar_index + 1)
+
+// ───────── previous day high / low ─────────
+var line lnH = na
+var line lnL = na
+var label lbH = na
+var label lbL = na
+if showPD and not na(pdh)
+    if newDay or na(lnH)
+        line.delete(lnH)
+        line.delete(lnL)
+        label.delete(lbH)
+        label.delete(lbL)
+        lnH := line.new(dayStart, pdh, bar_index + 16, pdh, color=color.new(cMuted, 25), style=line.style_dotted)
+        lnL := line.new(dayStart, pdl, bar_index + 16, pdl, color=color.new(cMuted, 25), style=line.style_dotted)
+        lbH := label.new(bar_index + 16, pdh, "PDH", style=label.style_label_left, color=cClear, textcolor=cMuted, size=size.tiny, tooltip="قمة اليوم السابق (يوم التداول يبدأ 17:00 بتوقيت نيويورك).")
+        lbL := label.new(bar_index + 16, pdl, "PDL", style=label.style_label_left, color=cClear, textcolor=cMuted, size=size.tiny, tooltip="قاع اليوم السابق (يوم التداول يبدأ 17:00 بتوقيت نيويورك).")
+    else
+        line.set_x2(lnH, bar_index + 16)
+        line.set_x2(lnL, bar_index + 16)
+        label.set_x(lbH, bar_index + 16)
+        label.set_x(lbL, bar_index + 16)
+
+// ───────── panel ─────────
+if showPanel and barstate.islast
+    var table tb = table.new(position.top_right, 1, 7, bgcolor=cPanel, frame_color=color.new(cInk, 75), frame_width=1)
+    Zone cz = na
+    if not na(tr)
+        cz := tr.z
+    else if not na(idea) and zones.size() > 0
+        for k = 0 to zones.size() - 1
+            if zones.get(k).uid == idea.uid
+                cz := zones.get(k)
+    bool fin = na(cz) and doneShown
+    bool has = fin or not na(cz)
+    bool s1 = fin and doneSweep
+    if not na(cz)
+        s1 := cz.sweep > 0
+    bool s4 = fin or not na(tr)
+    bool s5 = fin
+    if not na(tr)
+        s5 := tr.filled
+    bool[] done = array.from(s1, has, has, s4, s5)
+    string[] names = array.from("١ سيولة انسحبت", "٢ كسر الهيكل بالإغلاق", "٣ منطقة الدخول", "٤ لمس النص وإقفال برا", "٥ الصفقة: دخول · وقف · هدف")
+    string[] tips = array.from("ذيل تجاوز قمة أو قاعاً مهماً ثم رجع.", "شمعة أقفلت خارج آخر قمة أو قاع.", "المنطقة التي ننتظر رجوع السعر إليها.", "السعر لمس منتصف المنطقة وأقفل خارجها.", "تم الدخول عند افتتاح الشمعة التالية.")
+    for k = 0 to 4
+        table.cell(tb, 0, k, names.get(k) + (done.get(k) ? "  ✓" : "  ○"), text_color=done.get(k) ? cInk : cMuted, text_size=size.small, text_halign=text.align_right, tooltip=tips.get(k))
+    string stats = nT == 0 ? "لا توجد صفقات مغلقة بعد" : "صفقات " + str.tostring(nT) + " · ربح " + str.tostring(100.0 * nW / nT, "0") + "% · متوسط " + str.tostring(sumR / nT, "0.00") + "R"
+    table.cell(tb, 0, 5, stats, text_color=cInk, text_size=size.small, text_halign=text.align_right, tooltip="محسوبة على الشموع المحمّلة في هذا الشارت، بعد خصم السبريد المدخل.")
+    table.cell(tb, 0, 6, "إحصاء هذا الشارت فقط، ليس وعداً", text_color=cMuted, text_size=size.tiny, text_halign=text.align_right)
+
+alertcondition(longSig, "SMC Path LONG", "SMC Path: long entry signal on {{ticker}} {{interval}} (enter at next open)")
+alertcondition(shortSig, "SMC Path SHORT", "SMC Path: short entry signal on {{ticker}} {{interval}} (enter at next open)")

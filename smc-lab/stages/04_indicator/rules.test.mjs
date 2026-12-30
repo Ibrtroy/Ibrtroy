@@ -1,0 +1,150 @@
+// Rule checks on hand-made 5m candles. Run: PINETS_HOME=<dir with pinets> node --test rules.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { run } from './parity_export.mjs';
+
+const T0 = Date.UTC(2024, 8, 10, 14, 0); // Tuesday 10:00 New York
+const bar = (o, h, l, c) => [o, h, l, c];
+const flat = n => Array.from({ length: n }, () => bar(100, 100.5, 99.5, 100));
+const stamp = (rows, t0 = T0) => rows.map((r, i) => [t0 + i * 300000, ...r]);
+const events = async (rows, t0) => (await run(stamp(rows, t0))).events;
+const of = (ev, e, kind) => ev.filter(x => x.e === e && (!kind || x.kind === kind));
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
+
+// swing low 98, then swing high 103, both confirmed
+const structure = () => [
+  ...flat(20), bar(100, 100.4, 98, 100), ...flat(6),
+  bar(100, 103, 99.8, 100), ...flat(6),
+];
+const SWEEP = bar(99.5, 99.6, 97.5, 99);       // down candle, wick under 98, closes back
+const impulse = [
+  bar(99, 100, 98.9, 99.9),
+  bar(99.9, 102, 99.8, 101.9),
+  bar(101.9, 102.8, 101, 102.5),                // leaves the gap 100..101
+  bar(102.5, 103.8, 102.4, 103.5),              // closes over 103
+];
+const AFTER = bar(103.5, 103.9, 102.8, 103.2);  // zones are born on this bar
+const setup = (sweep = SWEEP) => [...structure(), sweep, ...impulse, AFTER];
+const at = rows => T0 + (rows.length - 1) * 300000;
+
+test('sweep: wick under the swing low with a close back marks the zone', async () => {
+  const swept = of(await events(setup()), 'zone', 'OB').at(-1);
+  assert.equal(swept.sweep & 1, 1);
+  const closedUnder = of(await events(setup(bar(98.5, 98.6, 97.5, 97.8))), 'zone', 'OB').at(-1);
+  assert.equal(closedUnder.sweep & 1, 0);
+});
+
+test('shift: only a close breaks the pivot, a wick does not', async () => {
+  const wick = [...structure(), bar(100, 103.6, 99.8, 102), ...flat(2)];
+  assert.equal(of(await events(wick), 'break').filter(b => b.dir === 1).length, 0);
+  const rows = setup();
+  const up = of(await events(rows), 'break').filter(b => b.dir === 1);
+  assert.equal(up.length, 1);
+  near(up[0].pivot, 103);
+  assert.equal(up[0].time, at(rows) - 300000);
+});
+
+test('OB: the last down candle at or before the leg origin, wicks included', async () => {
+  const rows = setup();
+  const ob = of(await events(rows), 'zone', 'OB').at(-1);
+  assert.deepEqual([ob.dir, ob.top, ob.bottom, ob.time], [1, 99.6, 97.5, at(rows)]);
+});
+
+test('gap: the largest gap in the leg becomes the FVG zone', async () => {
+  const g = of(await events(setup()), 'zone', 'FVG').at(-1);
+  assert.deepEqual([g.dir, g.top, g.bottom], [1, 101, 100]);
+});
+
+const touch = bar(100, 100.2, 98.4, 99.9);      // low under OB mid 98.55, closes above 99.6
+test('REJ: touch of the middle with a close outside signals, stop under the block', async () => {
+  const s = of(await events([...setup(), touch]), 'signal', 'OB');
+  assert.equal(s.length, 1);
+  assert.ok(s[0].stop_zone < 97.5 && s[0].stop_zone > 97.2, String(s[0].stop_zone));
+});
+
+test('REJ: a close inside the zone switches it off for good', async () => {
+  const inside = bar(100, 100.2, 99, 99.2);
+  assert.equal(of(await events([...setup(), inside, touch]), 'signal', 'OB').length, 0);
+});
+
+const THROUGH = bar(99, 99.1, 96.5, 97);        // closes under 97.5 and under 100
+test('flip: a close under the block turns it into a bearish breaker', async () => {
+  const bb = of(await events([...setup(), THROUGH]), 'zone', 'BB');
+  assert.equal(bb.length, 1);
+  assert.deepEqual([bb[0].dir, bb[0].top, bb[0].bottom], [-1, 99.6, 97.5]);
+});
+
+test('LIQ on a breaker: the lowest low since the flip bar', async () => {
+  const oldWick = bar(103, 103.2, 90, 102);     // deeper than anything after the flip, but before it
+  const rows = [...setup(), oldWick, THROUGH, bar(97, 97.2, 95, 96), bar(96, 98.8, 95.8, 96.5)];
+  const s = of(await events(rows), 'signal', 'BB').at(-1);
+  near(s.liq, 95);
+});
+
+test('LIQ on an inverted gap: the parent leg origin', async () => {
+  const rows = [...setup(), THROUGH, bar(97, 97.2, 95, 96), bar(96, 100.6, 95.8, 96.5)];
+  const s = of(await events(rows), 'signal', 'IFVG').at(-1);
+  near(s.liq, 97.5);
+});
+
+test('OPP: after a previous-day sweep the target is the previous-day high, else none', async () => {
+  // day 1 has high 106 and low 98, then 17:00 New York starts day 2
+  const day1 = [...flat(10), bar(100, 106, 98, 100), ...flat(13)];
+  const t0 = Date.UTC(2024, 8, 9, 21, 0) - day1.length * 300000; // Monday 17:00 New York
+  const rows = [...day1, ...setup(), touch];
+  const s = of(await events(rows, t0), 'signal', 'OB').at(-1);
+  near(s.opp, 106);
+  const none = of(await events([...setup(), touch]), 'signal', 'OB').at(-1);
+  assert.equal(none.opp, null);
+});
+
+const stats = async rows => (await run(stamp(rows), { 'النموذج | Pattern': 'Continuation OB (BOS)' })).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
+test('trade: stop and target inside one bar count as the stop', async () => {
+  assert.match(await stats([...setup(), touch, bar(99.9, 110, 96, 100)]), /-1\.00R/);
+  assert.match(await stats([...setup(), touch, bar(99.9, 110, 99.8, 100)]), /2\.00R/);
+});
+
+// entry is the open (99.9) of the first bar after the signal; neither stop nor 2R is reached below
+const held = n => [...setup(), touch, bar(99.9, 100.6, 99.8, 100.5), ...Array(n).fill(bar(100.5, 100.6, 99.8, 100.5))];
+test('max hold: closes at the close of the last bar inside 2 hours', async () => {
+  assert.doesNotMatch(await stats(held(22)), /R/);                              // 23 bars: still open
+  const rows = [...held(22), bar(100.5, 101.2, 100.4, 101.1), bar(101.1, 103, 101, 102.9)];
+  assert.match(await stats(rows), /0\.49R/);                                    // (101.1 - 99.9) / risk
+});
+
+test('max hold: a data gap over the limit closes at the last close before it', async () => {
+  const rows = stamp([...held(5), bar(103, 103.2, 102.8, 103)]);
+  rows.at(-1)[0] += 3 * 3600000;
+  const text = (await run(rows, { 'النموذج | Pattern': 'Continuation OB (BOS)' })).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
+  assert.match(text, /0\.24R/);                                                 // (100.5 - 99.9) / risk
+});
+
+test('breaks on 700 random bars equal a plain re-count of the rule', async () => {
+  let seed = 7, px = 2000;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+  const bars = Array.from({ length: 700 }, (_, i) => {
+    const o = px, c = px = o + rnd() * 3;
+    return [Date.UTC(2024, 0, 2) + i * 300000, o, Math.max(o, c) + Math.abs(rnd()), Math.min(o, c) - Math.abs(rnd()), c];
+  });
+  const want = [];
+  let hi, lo, dir = 0;
+  bars.forEach((bar, t) => {
+    const p = t - 5;
+    if (p >= 5) {
+      const beats = (k, s, later) => bars.slice(later ? p + 1 : p - 5, later ? t + 1 : p).every(b => (later ? s * b[k] <= s * bars[p][k] : s * b[k] < s * bars[p][k]));
+      if (beats(2, 1, false) && beats(2, 1, true)) hi = { px: bars[p][2] };
+      if (beats(3, -1, false) && beats(3, -1, true)) lo = { px: bars[p][3] };
+    }
+    const up = hi && !hi.broken && bar[4] > hi.px, dn = !up && lo && !lo.broken && bar[4] < lo.px;
+    if (up || dn) {
+      const d = up ? 1 : -1, q = up ? hi : lo;
+      q.broken = true;
+      want.push(`${bar[0]} ${dir === -d ? 'MSS' : 'BOS'} ${d} ${q.px.toFixed(3)}`);
+      dir = d;
+    }
+  });
+  const { events } = await run(bars);
+  const got = events.filter(e => e.e === 'break').map(e => `${e.time} ${e.type} ${e.dir} ${e.pivot.toFixed(3)}`);
+  assert.ok(want.length > 20);
+  assert.deepEqual(got, want);
+});
