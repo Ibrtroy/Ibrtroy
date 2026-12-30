@@ -1,0 +1,9 @@
+{
+ "round1_trades": 493338,
+ "held_over_2h": 0.014306621423851395,
+ "held_past_17_new_york": 0.021328176625356247,
+ "round2_cells": 27936,
+ "round2_met_cell_rules": 136,
+ "round3_cells": 91971,
+ "round3_met_cell_rules": 473
+}

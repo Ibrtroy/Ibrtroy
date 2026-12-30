@@ -117,11 +117,14 @@ test('max hold: closes at the close of the last bar inside 2 hours', async () =>
   assert.match(await stats(rows), /0\.49R/);                                    // (101.1 - 99.9) / risk
 });
 
-test('max hold: a data gap over the limit closes at the last close before it', async () => {
-  const rows = stamp([...held(5), bar(103, 103.2, 102.8, 103)]);
-  rows.at(-1)[0] += 3 * 3600000;
-  const text = (await run(rows, WITH_STATS)).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
-  assert.match(text, /0\.24R/);                                                 // (100.5 - 99.9) / risk
+test('max hold: a data gap over the limit closes at the first price after it, a weekend at the last close before it', async () => {
+  const result = async hours => {
+    const rows = stamp([...held(5), bar(103, 103.2, 102.8, 103)]);
+    rows.at(-1)[0] += hours * 3600000;
+    return (await run(rows, WITH_STATS)).ctx.plots.__tables__.data[0].value[0].cells[5][0].text;
+  };
+  assert.match(await result(3), /1\.2\dR/);                                     // (103 - 99.9) / risk
+  assert.match(await result(5 * 24), /0\.24R/);                                 // (100.5 - 99.9) / risk
 });
 
 test('breaks on 700 random bars equal a plain re-count of the rule', async () => {

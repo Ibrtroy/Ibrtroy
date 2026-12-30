@@ -78,3 +78,10 @@ def test_random_copies_keep_hour_month_side_and_risk(monkeypatch):
     assert (f.d.to_numpy() == want.d.to_numpy()).all()
     assert np.allclose((f.price - f.stop_ZONE).abs(), (want.price - want.stop_ZONE).abs())
     assert list(out) == [0, 1, 2, 3, 4, 5, 6]  # one mean per copy
+
+
+def test_judge_loads_the_whole_hidden_chunk(monkeypatch):
+    asked = []
+    monkeypatch.setattr(ev.engine, "load", lambda symbol, start, end: asked.append((start, end)))
+    assert ev.judge([], "h1", np.zeros(3), 3) == []
+    assert asked[0][0] == pd.Timestamp("2017-01-01") and asked[0][1].date() == pd.Timestamp("2018-12-31").date()

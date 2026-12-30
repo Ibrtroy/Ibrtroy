@@ -129,3 +129,6 @@ Every win rate in the report is shown next to that number.
 - Round 3 result (2026-12-30): 218,592 cells, 91,971 with 200 trades. PBO 0.14, but the pick made money on the hidden blocks in only 51% of the splits (needed 80%). Void, nothing opened.
   Extra look, not a rule: the same search with coin-flip sides, 5 runs, gave a best t of 2.39 to 3.14. The best real cell has 3.27.
 - End of the search as written above: no pattern survived. 2017 to 2021 and 2026 were never opened.
+- Independent review (2026-12-30), after the end of the search. No rule or result changed. `evaluate.judge` could not start because of a wrong argument; fixed with a test, it had never run.
+  Extra look `power_check.py`: with 10% of the losses of one lesson pattern turned into wins round 1 finds 16 candidates, the round 2 gate notices only 30%.
+  Round 2 and 3 cells that met every per-cell rule although the round was void: 136 and 473.

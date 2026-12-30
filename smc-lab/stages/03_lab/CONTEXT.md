@@ -13,12 +13,12 @@ One job: turn bars into trades, choose on known years, and open each hidden chun
 4. Round 2: `search.py`, then `evaluate.py round2`. It opens a hidden chunk only when something is frozen.
 5. Round 3: `ideas.py search`, then `ideas.py hidden`, then `ideas.py final`. `placebo.py` repeats the search with coin-flip sides.
 6. `evaluate.py final` opens 2026 once, for one survivor of round 1 or 2.
-7. Report tables: `indicator_table.py`, `cost_split.py`.
+7. Report tables: `indicator_table.py`, `cost_split.py`, `audit_numbers.py`. `power_check.py SHARE` plants an edge and shows whether rounds 1 and 2 notice it.
 
 Do NOT run `run_grid.py` on a hidden chunk before a cell is frozen.
 
 ## Outputs
-- `output/train_grid.csv`, `candidates.csv`, `validation.csv`, `spa.json`, `round2_pbo.json`, `round3_pbo.json`, `roundN_top200.csv`, `round3_placebo.json`, `indicator_patterns.csv`, `cost_split.csv`, `roundN.json`, `final.json`
+- `output/train_grid.csv`, `candidates.csv`, `validation.csv`, `spa.json`, `round2_pbo.json`, `round3_pbo.json`, `roundN_top200.csv`, `round3_placebo.json`, `indicator_patterns.csv`, `cost_split.csv`, `audit_numbers.json`, `power_check.jsonl`, `roundN.json`, `final.json`
 - `output/crosscheck.md`: second engine on raw ticks
 
 ## Check

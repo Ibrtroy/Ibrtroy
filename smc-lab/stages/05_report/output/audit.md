@@ -3,13 +3,18 @@
 | Item | State | Evidence |
 |---|---|---|
 | Closed bars, no look-ahead | green | cut-data tests on real and made-up bars for rounds 1 and 3; indicator and engine agree on every event |
-| Fills | green | 9,270 trades replayed on raw ticks in a second engine, 99.89% same ending; our engine is 0.033 R a trade stricter |
+| Fills | green | 9,270 trades replayed on raw ticks in a second engine, 99.89% same ending; our engine is 0.033 R a trade stricter. 164 trades of 3 cells rebuilt from 1-minute bars by an independent reviewer, all equal |
 | Costs | green | real bid and ask of each minute, half a spread of slippage on stops, time exits and market entries |
-| Swap | green | trades last 2 hours; under 1% last longer, over the daily or holiday close |
-| Number of tries counted | green | 936 + 321,120 + 218,592 = 540,648 cells, all written down before each round ran |
+| Number of tries counted | green | 936 + 321,120 + 218,592 = 540,648 cells, all written down before each round ran; 507 + 27,936 + 91,971 = 120,414 had 200 trades |
 | Selection against luck | green | SPA and StepM in round 1, CSCV in rounds 2 and 3, coin-flip search next to round 3 |
-| Hidden data opened once | green | never opened: 2017 to 2021 and 2026 |
+| Hidden years | green | prices of 2017 to 2021 and 2026 never tested; only minutes, ticks and mean spread were read for the coverage check |
 | Data coverage | green | 120 months, 367 million ticks, no missing month |
+| Power of round 1 | green | turning 10% of the losses of one lesson pattern into wins gives 16 candidates; the real market gives 0 |
+| Power of round 2 | amber | the gate notices the same plant only at 30%. Its failure is weak evidence that no filter mix works. The rule was not changed after the fact |
+| Small samples | amber | 429 of 936 round 1 cells have fewer than 200 trades; P03, P06 and P15 have no cell with 200, so they are unproven, not rejected |
+| Swap | amber | not charged. 1.4% of round 1 trades last over 2 hours (daily or holiday close), 2.1% cross 17:00 New York. Charging it can only make results worse |
+| Targets of shorts | amber | liquidity and opposite-side targets of shorts are not moved by the spread, slightly strict for shorts; the spec is silent |
+| Plateau rule | amber | rounds 2 and 3 count only sibling cells with 200 trades, the PREREG says all 24. It is easier to pass, and nothing passed |
 | Rules match the lessons | amber | written from 25 transcripts and the site; some terms had to be given exact numbers; the lessons show no dated trades to rebuild |
 | Data new to the idea | amber | the owner's other lab tested the same lessons up to 2026-12-29 (reported by the owner, not checked here) |
 | One market, one broker | amber | gold on Exness Standard only, the owner's decision |

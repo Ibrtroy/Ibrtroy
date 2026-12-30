@@ -132,7 +132,7 @@ def trial_sharpes():
 
 
 def judge(frozen, period, trials, tried):
-    m1 = engine.load(SYMBOL, *(pd.Period(p, "M").to_timestamp(how) for p, how in zip(PERIODS[period], ("s", "e"))))
+    m1 = engine.load(SYMBOL, *(pd.Period(p, "M").to_timestamp(how=how) for p, how in zip(PERIODS[period], ("s", "e"))))
     res = []
     for cell in map(tuple, frozen):
         x, s, k = trades_of(read(period, (cell[1],)), cell)

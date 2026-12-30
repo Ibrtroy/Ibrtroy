@@ -29,7 +29,7 @@ reqIdm = input.bool(false, "اشترط سيولة مغرية | Require inducemen
 reqHtf = input.bool(false, "اشترط توافق فريم الساعة | Require HTF agreement", group=G2)
 sessSel = input.string("All", "الجلسة | Session", options=["All", "London", "New York open", "Both"], group=G2)
 maxHours = input.float(2.0, "أقصى مدة للصفقة بالساعات / Max hold (hours)", minval=0.25, step=0.25, group=G2)
-spr = input.float(0.16, "السبريد (بوحدة السعر) | Spread (price units)", minval=0.0, step=0.01, tooltip="الافتراضي للذهب في حساب Standard (XAUUSDm): متوسط السبريد في 2024-11 و2024-12. غيّره حسب حسابك.", group=G2)
+spr = input.float(0.25, "السبريد (بوحدة السعر) | Spread (price units)", minval=0.0, step=0.01, tooltip="الافتراضي للذهب في حساب Standard (XAUUSDm): متوسط السبريد في 2026. غيّره حسب حسابك.", group=G2)
 nPast = input.int(1, "عدد الأفكار المنتهية | Past ideas", minval=0, maxval=10, group=G2)
 showPanel = input.bool(false, "لوحة الخطوات | Show panel", group=G2)
 showStats = input.bool(false, "سطر الإحصاء | Statistics line", group=G2)
@@ -560,11 +560,13 @@ if barstate.isconfirmed
         float hiT = d > 0 ? high : -(low + spr)
         float exit = na
         int limit = tr.entryTime + int(maxHours * 3600000)
-        // exitBar stays on this bar unless a data gap jumped the limit: then the last bar inside it was the previous one
         int exitBar = bar_index
-        if time >= limit
+        // a data gap jumped the limit: out at the first price after it, but never held over a weekend (weeks counted from Saturday 00:00 UTC)
+        if time >= limit and math.floor((time - 172800000) / 604800000) > math.floor((tr.entryTime - 172800000) / 604800000)
             exit := d > 0 ? close[1] : -(close[1] + spr)
             exitBar := bar_index - 1
+        else if time >= limit
+            exit := opT
         else if opT <= tr.stop
             exit := opT
         else if loT <= tr.stop
