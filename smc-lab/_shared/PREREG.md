@@ -108,6 +108,24 @@ No price of 2017 to 2021 or 2026 had been tested before that decision. Rounds 1 
   random copies, the profit factor is at least 1.10 and at least 4 of the 6 years are positive. Mean above 0 but a test fails: "unproven". Else "rejected".
 - After that nothing hidden is left. Only prices from 2026-12-30 on can test anything again.
 
+## Round 5: the pictured pattern without the 2 hour limit (written after round 4, before round 5 was run)
+
+The owner asked for one test: the default pattern of the indicator, left open until its target. One cell, so nothing is searched and nothing is chosen.
+
+- Cell: Breaker (P10), 5 minutes, REJ entry, SWEEP stop, 2R target. Every signal of 2017-01 to 2026-12, found in one run over all ten years.
+- Entry rules, fills, spread and slippage as in round 4 (stop at least 10 times the spread, closed candle, no entry within 2 hours of big news, no entry after Friday 16:45 New York, one open trade at a time).
+- Exit: target or stop, nothing else. No 2 hour limit and no Friday close, so a trade can stay open over nights, weekends and news. A price gap over the stop fills at the first price after it.
+- A trade that is still open at the last tick of the data is left out and counted.
+- Overnight fee: the main result is without it, because the broker lists gold as swap-free under conditions. Next to it stands the result with the fee the broker showed on 2026-12-30 for accounts that pay it:
+  1,888.8 points of 0.001 $ for a buy, 0 for a sell, at 17:00 New York on Monday to Friday, three times on Wednesday. It is charged as the same share of the entry price in every year. Fees of earlier years are not known.
+- Random entry: 200 copies of each trade as in round 4, same stop and target distance, same exit.
+- Two blocks. A: 2022 to 2025, where this pattern became the default. B: 2017 to 2021 and 2026, opened in round 4 for other cells, where this pattern was never measured.
+- It passes on old prices only if all of this holds without the fee: mean above 0 in block A and in block B; over all ten years a 95% lower bound (whole days resampled) above 0, a mean above the 95th percentile
+  of the random copies, profit factor of at least 1.10 and at least 7 of 10 years positive. Anything else with a mean above 0 is unproven, a mean of 0 or less is rejected.
+- Even a pass stays unproven until it is repeated on prices after 2026-12-30, because no hidden year is left.
+- Reported next to it, no rule: the same signals with the 2 hour limit, New York open and the rest, busy and calm days, buys and sells, how long trades last, the longest losing run, dollars for 0.01 lot.
+- Tries: 543,458 + 1 = 543,459 (543,770 with q5).
+
 ## Costs
 Buy at ask, sell at bid, from the broker's own ticks. Market orders and stops slip half the mean spread of that minute.
 A stop jumped by a gap fills at the first price after it. Stop and target in the same minute counts as a stop. No commission
@@ -170,3 +188,4 @@ Every win rate in the report is shown next to that number.
 - Before the hidden years were opened: the Sharpe spread used by the Deflated Sharpe is taken from cells with 100 trades or more (cells with 2 trades had made it meaningless). It is not a pass rule.
 - Round 4 result (2026-12-30), hidden years opened once: P13 -0.130 R (132 trades), P14 -0.243 R (71), NY1000 -0.089 R (323): rejected. X50 +0.008 R (305 trades, win 62.0%, break-even 61.3%,
   random 95th percentile +0.032): unproven. No pattern survived. Nothing hidden is left. All 831 trades were rebuilt with separate plain code, none differs.
+- v1.8 (2026-12-30): round 5, one cell without the 2 hour limit, written before it was run.
