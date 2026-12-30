@@ -22,10 +22,11 @@ PERIODS = dict(train=("2022-01", "2024-12"), valid=("2025-01", "2025-12"),
 ROUNDS = dict(round1="frozen.json", round2="frozen2.json", round3="frozen3.json")
 LEVEL = dict(final=0.95)  # rounds share the 5% error: 98.3% each
 KEY = ["pattern", "tf", "entry", "stop", "target"]
+TAUGHT = tuple(PATTERNS)  # search.py adds round 2 names to PATTERNS later
 
 
 def cells():
-    for p in PATTERNS:
+    for p in TAUGHT:
         targets = ["1R", "2R", "3R", "LIQ"] + (["OPP"] if p in OPP else []) + (["MM"] if p == "P12" else [])
         for tf in (1,) if p == "P18" else (5, 15):
             for e in engine.ENTRIES:
