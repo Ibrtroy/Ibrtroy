@@ -168,3 +168,5 @@ Every win rate in the report is shown next to that number.
 - Round 4 on 2022 to 2025 (2026-12-30): 571 of 2,808 lesson cells have 100 trades. Best t 1.57; 84% of the random searches do as well or better, so the lessons look like luck.
   Frozen by the rule: P13 5m SWEEP 2R (other hours, calm days), P14 5m SWEEP 3R (all), and both leads, X50 and NY1000. All 688 trades of the four were rebuilt with separate plain code, none differs.
 - Before the hidden years were opened: the Sharpe spread used by the Deflated Sharpe is taken from cells with 100 trades or more (cells with 2 trades had made it meaningless). It is not a pass rule.
+- Round 4 result (2026-12-30), hidden years opened once: P13 -0.130 R (132 trades), P14 -0.243 R (71), NY1000 -0.089 R (323): rejected. X50 +0.008 R (305 trades, win 62.0%, break-even 61.3%,
+  random 95th percentile +0.032): unproven. No pattern survived. Nothing hidden is left. All 831 trades were rebuilt with separate plain code, none differs.

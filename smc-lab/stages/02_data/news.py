@@ -1,5 +1,6 @@
 """usage: news.py FOLDER      Release times of the big US news, New York time, into output/news.csv.
 FOLDER holds the saved official pages: `rid=50.txt` and `rid=10.txt` (alfred.stlouisfed.org/release/downloaddates?rid=50&ff=txt, NFP and CPI),
+`pfei2027.txt` (`pdftotext -layout` of the White House schedule FY2027-PFEI.pdf, for the 2027 dates of both reports),
 `fomc.htm` (federalreserve.gov/monetarypolicy/fomccalendars.htm) and `fomc2017.htm` to `fomc2020.htm` (fomchistorical2017.htm and so on)."""
 import re
 import sys
@@ -25,6 +26,9 @@ def decisions(year, text):
 def main(folder):
     read = lambda name: (folder / name).read_text(encoding="utf-8-sig")
     rows = [(d, "08:30", kind) for kind, name, keep in (("NFP", "rid=50.txt", "first"), ("CPI", "rid=10.txt", "last")) for d in releases(read(name), keep)]
+    for kind, title in (("NFP", "The Employment Situation"), ("CPI", "Consumer Price Index")):
+        days = re.search(title + r"((?:\s+\d+){12})\s*\n", read("pfei2027.txt")).group(1).split()  # one day for each month
+        rows += [(pd.Timestamp(2027, m, int(day)), "08:30", kind) for m, day in enumerate(days, 1)]
     for year in range(2017, 2021):
         heads = " | ".join(h for h in re.findall(r"<h5[^>]*>(.*?)</h5>", read(f"fomc{year}.htm")) if "Meeting" in h)
         rows += [(d, "14:00", "FOMC") for d in decisions(year, heads)]
@@ -36,7 +40,7 @@ def main(folder):
     count = out.groupby([out.date.dt.year, "kind"]).size().unstack(fill_value=0)
     print(count)
     assert (count.FOMC.loc[[y for y in count.index if y != 2020]] == 8).all() and count.FOMC[2020] == 7, "8 meetings a year, March 2020 was cancelled"
-    assert (count.loc[2017:2024, ["NFP", "CPI"]] == 12).all().all()
+    assert (count.loc[[*range(2017, 2025), 2026, 2027], ["NFP", "CPI"]] == 12).all().all()
     out.to_csv(Path(__file__).parent / "output/news.csv", index=False)
 
 

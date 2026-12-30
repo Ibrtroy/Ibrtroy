@@ -250,3 +250,71 @@ test('finished trade: faded grey under a new idea, never mixed with its fill', a
   for (const b of old)
     assert.ok(b.right <= fresh.left || Math.min(b.top, fresh.top) <= Math.max(b.bottom, fresh.bottom), JSON.stringify([b.top, b.bottom, fresh.top, fresh.bottom]));
 });
+
+// ───── owner gates: stop at least 10x the spread, no entry near big news ─────
+const fill = bar(99.9, 100.6, 99.8, 100.5);
+// what the trader is told: arrow, live alert, alertcondition, and whether the trade survives the fill bar
+const told = async (inputs = {}, t0 = T0, gapMin = 0) => {
+  const rows = stamp([...setup(), touch, fill], t0);
+  rows.at(-1)[0] += gapMin * 60000;
+  const { ctx, events } = await run(rows, { ...BOS, ...inputs });
+  const live = ctx.plots.__labels__.data[0].value.filter(l => !l._deleted);
+  return {
+    arrow: live.some(l => /arrow/.test(l.style)),
+    alert: ctx.alerts.some(a => a.type !== 'alertcondition' && a.message.startsWith('SMC Path')),
+    condition: ctx.alerts.some(a => a.type === 'alertcondition'),
+    trade: live.some(l => l.text === 'ENTRY'),
+    raw: events.filter(e => e.e === 'signal' && e.kind === 'OB'),
+  };
+};
+const ALL = { arrow: true, alert: true, condition: true, trade: true };
+const NONE = { arrow: false, alert: false, condition: false, trade: false };
+const seen = ({ raw, ...t }) => t;
+
+test('min stop: exactly 10x the spread passes, just under does not', async () => {
+  const stop = (await told()).raw[0].stop_zone;
+  const edge = (99.9 - stop) / 9;              // risk = close + spread - stop = 10 x spread
+  assert.deepEqual(seen(await told({ [SPREAD]: edge })), ALL);
+  assert.deepEqual(seen(await told({ [SPREAD]: edge + 1e-6 })), NONE);
+  assert.deepEqual(seen(await told({ [SPREAD]: edge + 1e-6, 'أقل وقف كمضاعف للسبريد | Min stop (x spread)': 9 })), ALL);
+});
+
+const NEWS = 'مواعيد الأخبار بتوقيت نيويورك | News times (New York)';
+const AVOID = 'تجنّب الأخبار الكبيرة | Avoid big news';
+const CLOSE = T0 + (SIGNAL + 1) * 300000;       // close of the signal bar
+const ny = ms => new Date(ms - 4 * 3600000).toISOString().slice(0, 16).replace('T', ' '); // September: UTC-4
+const release = min => ny(CLOSE + min * 60000); // minutes from the signal close to the release
+
+test('news: nothing from 2 hours before to 2 hours after, edges included', async () => {
+  for (const [min, want] of [[119, NONE], [120, NONE], [121, ALL], [-120, NONE], [-121, ALL]])
+    assert.deepEqual(seen(await told({ [NEWS]: release(min) })), want, `release ${min} min after the signal close`);
+});
+
+test('news: the raw signal export ignores the filter', async () => {
+  assert.equal((await told({ [NEWS]: release(0) })).raw.length, 1);
+});
+
+test('news: a fill bar that opens inside the window is refused', async () => {
+  const t = await told({ [NEWS]: release(150) }, T0, 60);
+  assert.deepEqual([t.alert, t.trade, t.arrow], [true, false, false]);
+});
+
+test('news: filter off', async () => {
+  assert.deepEqual(seen(await told({ [NEWS]: release(0), [AVOID]: false })), ALL);
+});
+
+test('news: malformed entries are skipped, the good one still counts', async () => {
+  const junk = 'soon\n2024-13-99 99:99,2024-09,,10/09/2024 13:00';
+  assert.deepEqual(seen(await told({ [NEWS]: junk })), ALL);
+  assert.deepEqual(seen(await told({ [NEWS]: `${junk}\n ${release(0)} \n` })), NONE);
+});
+
+test('news: the prefilled list blocks real 2026 releases in New York time, an empty list blocks nothing', async () => {
+  const at = utc => utc - (SIGNAL + 1) * 300000;                  // t0 that puts the signal close at utc
+  const fed = Date.UTC(2026, 8, 16, 18, 0), winter = Date.UTC(2026, 0, 28, 19, 0);
+  assert.deepEqual(seen(await told({}, at(fed))), NONE);
+  assert.deepEqual(seen(await told({ [NEWS]: ' ' }, at(fed))), ALL);
+  assert.deepEqual(seen(await told({}, at(winter - 120 * 60000))), NONE);
+  assert.deepEqual(seen(await told({}, at(winter - 121 * 60000))), ALL);
+  assert.deepEqual(seen(await told({}, at(Date.UTC(2027, 3, 2, 12, 30)))), NONE); // 2027 jobs report, 08:30 New York
+});

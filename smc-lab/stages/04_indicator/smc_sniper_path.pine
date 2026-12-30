@@ -1,8 +1,7 @@
 //@version=6
 // SMC Sniper Path: implements smc-lab/_shared/SPEC.md on closed bars only. Bar times are bar opens; prices are bid.
 //
-// غير مثبت: في اختبار الذهب من 2022 إلى 2025 بعد السبريد لم يربح أي نموذج هنا بشكل يعتمد عليه.
-// الافتراضي (Breaker ووقف Sweep) هو الأقرب للتعادل على شارت 15 دقيقة. للتعلم والمتابعة، لا للتداول بمال حقيقي.
+// غير مثبت: لم يربح أي نموذج هنا بشكل يعتمد عليه على الذهب من 2022 إلى 2025، ولم يصمد أي نمط اخترناه على السنوات المخفية (2017 إلى 2021 و2026). للتعلم والمتابعة، لا للتداول بمال حقيقي.
 //
 // خطوات الدخول بالترتيب (الشراء، والبيع عكسه):
 // 1. الفكرة: سحب سيولة (ذيل يتجاوز قمة أو قاعا ثم تقفل الشمعة راجعة) ثم كسر الهيكل بإغلاق الشمعة. بعض النماذج لا تشترط السحب.
@@ -10,7 +9,7 @@
 // 3. الدخول: ذيل يلمس منتصف المنطقة وتقفل الشمعة نفسها خارجها من جهة الصفقة، والدخول عند افتتاح الشمعة التالية.
 // 4. الوقف: خلف الحد البعيد للمنطقة بهامش 0.05 ATR، أو خلف أبعد ذيل عند اختيار Sweep. في البيع يضاف السبريد.
 // 5. الهدف: 1R أو 2R أو 3R من مسافة الوقف، أو سيولة مقابلة عند اختيارها بشرط ألا تقل عن 1R.
-// 6. الإلغاء: إغلاق خلف المنطقة أو داخلها قبل الإشارة، أو مرور 100 شمعة، أو سبريد أكبر من 20% من مسافة الوقف.
+// 6. الإلغاء: إغلاق خلف المنطقة أو داخلها قبل الإشارة، أو مرور 100 شمعة، أو وقف أقل من 10 أضعاف السبريد، أو خبر كبير قريب (من ساعتين قبله إلى ساعتين بعده).
 //    الصفقة المفتوحة تغلق بعد ساعتين كحد أقصى، أو عند إغلاق الجمعة.
 indicator("SMC Sniper Path", shorttitle="SMC Path", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500, max_bars_back=1100)
 
@@ -19,7 +18,7 @@ const string G1 = "الأساسي | Main"
 const string G2 = "متقدم | Advanced"
 const int PIV = 5
 
-pattern = input.string("Breaker", "النموذج | Pattern", options=["Sweep + Shift + OB", "Sweep + Shift + FVG", "Shift + OB", "Continuation OB (BOS)", "Breaker", "Inverted FVG"], tooltip="غير مثبت: لم يربح أي نموذج بشكل يعتمد عليه في اختبار الذهب 2022 إلى 2025. الافتراضي هو الأقرب للتعادل على 15 دقيقة.\n\nخطوات الدخول:\n1. الفكرة: سحب سيولة ثم كسر الهيكل بإغلاق الشمعة (بعض النماذج لا تشترط السحب).\n2. المنطقة: OB أو FVG، و BB و iFVG منطقة انكسرت فانقلب دورها.\n3. الدخول: ذيل يلمس منتصف المنطقة وتقفل الشمعة نفسها خارجها، والدخول عند افتتاح الشمعة التالية.\n4. الوقف: خلف الحد البعيد للمنطقة بهامش صغير، أو خلف أبعد ذيل عند اختيار Sweep، ويضاف السبريد في البيع.\n5. الهدف: 1R أو 2R أو 3R، أو سيولة مقابلة بشرط ألا تقل عن 1R.\n6. الإلغاء: إغلاق خلف المنطقة أو داخلها قبل الإشارة، أو مرور 100 شمعة، أو سبريد أكبر من 20% من مسافة الوقف. الصفقة المفتوحة تغلق بعد ساعتين كحد أقصى أو عند إغلاق الجمعة.", group=G1)
+pattern = input.string("Breaker", "النموذج | Pattern", options=["Sweep + Shift + OB", "Sweep + Shift + FVG", "Shift + OB", "Continuation OB (BOS)", "Breaker", "Inverted FVG"], tooltip="غير مثبت: لم يربح أي نموذج هنا بشكل يعتمد عليه على الذهب من 2022 إلى 2025، ولم يصمد أي نمط اخترناه على السنوات المخفية (2017 إلى 2021 و2026). للتعلم والمتابعة، لا للتداول بمال حقيقي.\n\nخطوات الدخول:\n1. الفكرة: سحب سيولة ثم كسر الهيكل بإغلاق الشمعة (بعض النماذج لا تشترط السحب).\n2. المنطقة: OB أو FVG، و BB و iFVG منطقة انكسرت فانقلب دورها.\n3. الدخول: ذيل يلمس منتصف المنطقة وتقفل الشمعة نفسها خارجها، والدخول عند افتتاح الشمعة التالية.\n4. الوقف: خلف الحد البعيد للمنطقة بهامش صغير، أو خلف أبعد ذيل عند اختيار Sweep، ويضاف السبريد في البيع.\n5. الهدف: 1R أو 2R أو 3R، أو سيولة مقابلة بشرط ألا تقل عن 1R.\n6. الإلغاء: إغلاق خلف المنطقة أو داخلها قبل الإشارة، أو مرور 100 شمعة، أو وقف أقل من 10 أضعاف السبريد، أو خبر كبير قريب (من ساعتين قبله إلى ساعتين بعده). الصفقة المفتوحة تغلق بعد ساعتين كحد أقصى أو عند إغلاق الجمعة.", group=G1)
 stopMode = input.string("Sweep", "الوقف | Stop", options=["Zone", "Sweep"], group=G1)
 target = input.string("2R", "الهدف | Target", options=["1R", "2R", "3R", "Liquidity", "Opposite side"], group=G1)
 theme = input.string("Light", "الثيم | Theme", options=["Light", "Dark"], group=G1)
@@ -30,6 +29,12 @@ reqHtf = input.bool(false, "اشترط توافق فريم الساعة | Requir
 sessSel = input.string("All", "الجلسة | Session", options=["All", "London", "New York open", "Both"], group=G2)
 maxHours = input.float(2.0, "أقصى مدة للصفقة بالساعات / Max hold (hours)", minval=0.25, step=0.25, group=G2)
 spr = input.float(0.25, "السبريد (بوحدة السعر) | Spread (price units)", minval=0.0, step=0.01, tooltip="الافتراضي للذهب في حساب Standard (XAUUSDm): متوسط السبريد في 2026. غيّره حسب حسابك.", group=G2)
+minStop = input.float(10, "أقل وقف كمضاعف للسبريد | Min stop (x spread)", minval=0, step=1, group=G2)
+avoidNews = input.bool(true, "تجنّب الأخبار الكبيرة | Avoid big news", group=G2)
+// one constant per year (a Pine string literal holds 4096 characters); source: stages/02_data/output/news.csv
+const string NEWS2026 = "2026-01-09 08:30,2026-01-13 08:30,2026-01-28 14:00,2026-02-11 08:30,2026-02-13 08:30,2026-03-06 08:30,2026-03-11 08:30,2026-03-18 14:00,2026-04-03 08:30,2026-04-10 08:30,2026-04-29 14:00,2026-05-08 08:30,2026-05-12 08:30,2026-06-05 08:30,2026-06-10 08:30,2026-06-17 14:00,2026-07-02 08:30,2026-07-14 08:30,2026-07-29 14:00,2026-08-07 08:30,2026-08-12 08:30,2026-09-04 08:30,2026-09-11 08:30,2026-09-16 14:00,2026-10-02 08:30,2026-10-14 08:30,2026-10-28 14:00,2026-11-06 08:30,2026-11-10 08:30,2026-12-04 08:30,2026-12-09 14:00,2026-12-10 08:30"
+const string NEWS2027 = "2027-01-08 08:30,2027-01-13 08:30,2027-01-27 14:00,2027-02-05 08:30,2027-02-11 08:30,2027-03-05 08:30,2027-03-10 08:30,2027-03-17 14:00,2027-04-02 08:30,2027-04-13 08:30,2027-04-28 14:00,2027-05-07 08:30,2027-05-12 08:30,2027-06-04 08:30,2027-06-09 14:00,2027-06-10 08:30,2027-07-02 08:30,2027-07-14 08:30,2027-07-28 14:00,2027-08-06 08:30,2027-08-11 08:30,2027-09-03 08:30,2027-09-14 08:30,2027-09-15 14:00,2027-10-08 08:30,2027-10-14 08:30,2027-10-27 14:00,2027-11-05 08:30,2027-11-10 08:30,2027-11-17 14:00,2027-12-03 08:30,2027-12-10 08:30"
+newsText = input.text_area(NEWS2026 + "," + NEWS2027, "مواعيد الأخبار بتوقيت نيويورك | News times (New York)", tooltip="تقرير الوظائف والتضخم وقرار الفيدرالي. لا دخول من ساعتين قبل الخبر إلى ساعتين بعده. موعد في كل سطر أو بين فواصل، بالشكل 2027-01-27 14:00. القائمة الجاهزة تغطي 2026 و2027 فقط، فأضف مواعيد السنوات التالية.", group=G2)
 nPast = input.int(1, "عدد الأفكار المنتهية | Past ideas", minval=0, maxval=10, group=G2)
 showPanel = input.bool(false, "لوحة الخطوات | Show panel", group=G2)
 showStats = input.bool(false, "سطر الإحصاء | Statistics line", group=G2)
@@ -129,6 +134,42 @@ f_or(int a, int b) =>
     r
 f_lo(int d, int k) => d > 0 ? low[k] : -high[k]
 f_hi(int d, int k) => d > 0 ? high[k] : -low[k]
+
+// ───────── news times and the two entry gates ─────────
+var int[] news = array.new<int>()
+var int nIdx = 0
+if barstate.isfirst and avoidNews
+    string[] items = str.split(str.replace_all(newsText, "\n", ","), ",")
+    for item in items
+        string m = str.match(item, "\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d")
+        if m != ""
+            int yy = int(str.tonumber(str.substring(m, 0, 4)))
+            int mo = int(str.tonumber(str.substring(m, 5, 7)))
+            int dd = int(str.tonumber(str.substring(m, 8, 10)))
+            int hh = int(str.tonumber(str.substring(m, 11, 13)))
+            int mi = int(str.tonumber(str.substring(m, 14, 16)))
+            if mo >= 1 and mo <= 12 and dd >= 1 and dd <= 31 and hh < 24 and mi < 60
+                news.push(timestamp(NY, yy, mo, dd, hh, mi))
+    news.sort()
+// releases more than 2 hours behind this bar can never matter again
+while nIdx < news.size()
+    if news.get(nIdx) + 7200000 >= time
+        break
+    nIdx += 1
+// is t from 2 hours before to 2 hours after a release, edges included
+f_news(int t) =>
+    bool hit = false
+    if nIdx < news.size()
+        for j = nIdx to news.size() - 1
+            int n = news.get(j)
+            if n - 7200000 > t
+                break
+            if t <= n + 7200000
+                hit := true
+                break
+    hit
+// the stop is at least minStop times the spread (the 1e-9 keeps "exactly" true in floating point)
+f_wide(float risk) => risk >= minStop * spr - 1e-9
 
 f_tags(Draw d) =>
     label.delete(d.tagE)
@@ -539,7 +580,7 @@ if barstate.isconfirmed
             float risk = entry - tr.stop
             float tp = f_tp(entry, risk, tr.liq, tr.opp)
             bool farEnough = target == "Liquidity" or target == "Opposite side" ? tp - entry >= risk : true
-            if risk > 0 and spr <= 0.2 * risk and farEnough
+            if risk > 0 and f_wide(risk) and farEnough and not f_news(time)
                 tr.entry := entry
                 tr.tp := tp
                 tr.filled := true
@@ -714,15 +755,13 @@ if barstate.isconfirmed
                 bool ldn = h >= 2 and h < 5
                 bool nyo = h >= 8 and h < 11
                 bool inSession = sessSel == "All" or (sessSel == "London" and ldn) or (sessSel == "New York open" and nyo) or (sessSel == "Both" and (ldn or nyo))
-                if na(sig) and na(tr) and inSession and f_ok(z)
+                if na(sig) and na(tr) and inSession and not f_news(barEnd) and f_ok(z)
                     sig := z
                     sigStop := stopMode == "Zone" ? zStop : sStop
                     tr := Trade.new(z, na, sigStop, liq, z.opp)
 
     if not na(sig)
         int d = sig.dir
-        longSig := d > 0
-        shortSig := d < 0
         if not na(idea) and idea.uid == sig.uid
             tr.d := idea
             idea := na
@@ -734,13 +773,16 @@ if barstate.isconfirmed
         // planned trade from this close; replaced by the real fill on the next bar
         float est = d > 0 ? close + spr : -close
         float tpE = f_tp(est, est - sigStop, tr.liq, tr.opp)
-        if est > sigStop and not na(tpE)
+        bool planned = est > sigStop and not na(tpE)
+        if planned
             f_tradeDraw(tr.d, d, bar_index, est, sigStop, tpE, room)
-            // the arrow needs every gate that is known at this close
-            bool farOk = target == "Liquidity" or target == "Opposite side" ? tpE - est >= est - sigStop : true
-            if spr <= 0.2 * (est - sigStop) and farOk
-                tr.d.arw := f_arrow(bar_index, d, f_info(est, sigStop, tpE))
-        alert("SMC Path " + syminfo.ticker + " " + (d > 0 ? "LONG" : "SHORT") + " | entry: next open (about " + f_px(d * est) + ") | stop " + f_px(d * sigStop) + " | target " + f_px(d * tpE) + " (" + str.tostring((tpE - est) / (est - sigStop), "0.00") + "R)", alert.freq_once_per_bar_close)
+        // the arrow and the alerts need every gate that is known at this close
+        bool farOk = target == "Liquidity" or target == "Opposite side" ? tpE - est >= est - sigStop : true
+        if planned and farOk and f_wide(est - sigStop)
+            longSig := d > 0
+            shortSig := d < 0
+            tr.d.arw := f_arrow(bar_index, d, f_info(est, sigStop, tpE))
+            alert("SMC Path " + syminfo.ticker + " " + (d > 0 ? "LONG" : "SHORT") + " | entry: next open (about " + f_px(d * est) + ") | stop " + f_px(d * sigStop) + " | target " + f_px(d * tpE) + " (" + str.tostring((tpE - est) / (est - sigStop), "0.00") + "R)", alert.freq_once_per_bar_close)
 
     // ───────── 6. new structure break ─────────
     Piv mh = mhs.size() > 0 ? mhs.last() : na
