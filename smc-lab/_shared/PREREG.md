@@ -165,3 +165,6 @@ Every win rate in the report is shown next to that number.
   Extra look `power_check.py`: with 10% of the losses of one lesson pattern turned into wins round 1 finds 16 candidates, the round 2 gate notices only 30%.
   Round 2 and 3 cells that met every per-cell rule although the round was void: 136 and 473.
 - v1.7 (2026-12-30): round 4 with the owner's nine rules written before it was run. The hidden years are opened together, once, for at most 4 frozen cells.
+- Round 4 on 2022 to 2025 (2026-12-30): 571 of 2,808 lesson cells have 100 trades. Best t 1.57; 84% of the random searches do as well or better, so the lessons look like luck.
+  Frozen by the rule: P13 5m SWEEP 2R (other hours, calm days), P14 5m SWEEP 3R (all), and both leads, X50 and NY1000. All 688 trades of the four were rebuilt with separate plain code, none differs.
+- Before the hidden years were opened: the Sharpe spread used by the Deflated Sharpe is taken from cells with 100 trades or more (cells with 2 trades had made it meaningless). It is not a pass rule.

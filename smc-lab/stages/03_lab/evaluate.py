@@ -128,7 +128,8 @@ def trial_sharpes():
     found = [pd.read_csv(OUT / "train_grid.csv")] + [pd.read_pickle(f) for f in sorted(SRC.glob("round*_grid.pkl"))]
     pbo = OUT / "round2_pbo.json"
     tried = len(found[0]) + (json.loads(pbo.read_text())["cells_in_space"] if pbo.exists() else 0)
-    return np.concatenate([np.nan_to_num((g.t / np.sqrt(g.n)).to_numpy()) for g in found]), tried
+    # a cell with a handful of trades has a huge meaningless Sharpe, so the spread is taken from cells with 100 trades or more
+    return np.concatenate([np.nan_to_num((g.t / np.sqrt(g.n)).to_numpy()) for g in (f[f.n >= 100] for f in found)]), tried
 
 
 def judge(frozen, period, trials, tried):
