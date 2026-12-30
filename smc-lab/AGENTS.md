@@ -1,7 +1,7 @@
 # smc-lab
 
 A test lab for one trading indicator built from Smart Money Concepts rules. It turns taught rules into exact code,
-tests them on markets the rules were tuned on and on markets they never saw, and ships one clean Pine v6 indicator.
+tests them on gold, on years used for choices and on years never seen, and ships one clean Pine v6 indicator.
 
 | You want to | Go to |
 |---|---|

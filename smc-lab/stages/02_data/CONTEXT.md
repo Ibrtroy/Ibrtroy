@@ -3,10 +3,10 @@
 One job: download broker ticks and keep 1-minute bars with real bid, ask and spread.
 
 ## Inputs
-- Source: Exness public tick archive, `https://ticks.ex2archive.com/ticks/` (plain symbols).
+- Source: Exness public tick archive, `https://ticks.ex2archive.com/ticks/` (gold on a Standard account: `XAUUSDm`).
 
 ## Process
-1. `SMC_DATA=<folder> python fetch_ticks.py SYMBOL 2023-01 2026-12`. Finished months are skipped.
+1. `SMC_DATA=<folder> python fetch_ticks.py XAUUSDm 2017-01 2026-12`. Finished months are skipped.
 2. `SMC_DATA=<folder> python coverage.py` writes the coverage table.
 
 ## Outputs

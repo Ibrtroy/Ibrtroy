@@ -1,4 +1,4 @@
-# Rule spec v1.1
+# Rule spec v1.2
 
 One definition per concept. The Python engine and the Pine indicator both implement this file, separately, and must
 agree bar for bar. Everything is stated for the bullish side; bearish is the exact mirror. `t` is a closed bar.
@@ -102,3 +102,4 @@ The zone cannot be larger than the leg. Same entries and life as other zones.
 - v1.1 (2026-12-30, before any result was opened, for fidelity to the lessons): `crt` waits for the close of 4-hour candle 2
   (lesson 393); `eq` is the equal lows formation, no sweep needed (379); targets `OPP` (401, 403, 393) and `MM` (379);
   `LIQ` for flipped zones (381, 391); golden zone also after BOS (415, 423); `in15` (421).
+- v1.2: every trade also stores `mae_R`, the largest adverse move in R from entry to exit on the exit-side price.
