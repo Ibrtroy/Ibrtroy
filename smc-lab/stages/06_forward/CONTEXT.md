@@ -12,6 +12,13 @@ One job: follow three fixed cells on prices that did not exist when the rules we
 2. Once a month, after the month is over: `python forward.py`. It reads finished months only.
 3. Commit `output/`.
 
+In a new container (took 74 seconds for five months), from this folder:
+```
+uv venv --python 3.13 /tmp/fwd/venv
+uv pip install --python /tmp/fwd/venv/bin/python numba==0.68.1 numpy==2.5.5 pandas==3.1.2 scipy==1.18.1
+SMC_DATA=/tmp/fwd/data SMC_TICKS=/tmp/fwd/ticks /tmp/fwd/venv/bin/python -B forward.py
+```
+
 ## Outputs
 - `output/log.csv`: one line per trade, lines are only added
 - `output/forward.json`: per cell the numbers so far and the status

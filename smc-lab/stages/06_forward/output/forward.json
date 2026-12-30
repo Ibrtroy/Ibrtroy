@@ -1,0 +1,52 @@
+{
+ "detect_from": "2026-07-01",
+ "signals_from": "2026-12-30 00:00:00",
+ "last_month": "2026-11",
+ "cells": {
+  "D": {
+   "first_day": null,
+   "last_day": null,
+   "n": 0,
+   "win": null,
+   "breakeven": null,
+   "mean_R": null,
+   "pf": null,
+   "random_mean": null,
+   "random95": null,
+   "usd_total": 0.0,
+   "losing_run": 0,
+   "needed_n": 100,
+   "status": "recording"
+  },
+  "O": {
+   "first_day": null,
+   "last_day": null,
+   "n": 0,
+   "win": null,
+   "breakeven": null,
+   "mean_R": null,
+   "pf": null,
+   "random_mean": null,
+   "random95": null,
+   "usd_total": 0.0,
+   "losing_run": 0,
+   "needed_n": 300,
+   "status": "recording"
+  },
+  "X": {
+   "first_day": null,
+   "last_day": null,
+   "n": 0,
+   "win": null,
+   "breakeven": null,
+   "mean_R": null,
+   "pf": null,
+   "random_mean": null,
+   "random95": null,
+   "usd_total": 0.0,
+   "losing_run": 0,
+   "needed_n": 50,
+   "status": "recording"
+  }
+ }
+}
