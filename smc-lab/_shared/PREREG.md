@@ -189,3 +189,5 @@ Every win rate in the report is shown next to that number.
 - Round 4 result (2026-12-30), hidden years opened once: P13 -0.130 R (132 trades), P14 -0.243 R (71), NY1000 -0.089 R (323): rejected. X50 +0.008 R (305 trades, win 62.0%, break-even 61.3%,
   random 95th percentile +0.032): unproven. No pattern survived. Nothing hidden is left. All 831 trades were rebuilt with separate plain code, none differs.
 - v1.8 (2026-12-30): round 5, one cell without the 2 hour limit, written before it was run.
+- Round 5 result (2026-12-30): 1,327 trades, win 33.1%, break-even 34.4%, mean -0.040 R (A -0.045, B -0.037), random mean -0.045, 95th percentile +0.016, 4 of 10 years positive: rejected, none of the six conditions holds.
+  With 0.01 lot the ten years add up to +180 $, all of it from 2026 where stops are wide (-183 $ before). All trades were rebuilt with separate plain code, same numbers.
