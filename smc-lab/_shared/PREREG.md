@@ -3,9 +3,19 @@
 ## Data split (gold only, Exness Standard ticks, symbol XAUUSDm)
 - Train: 2022-01 to 2024-12. Every choice is made here.
 - Validation: 2025.
-- Sealed A (newest year): 2026.
-- Sealed B (older years, other price level and volatility): 2017-01 to 2021-12.
-- Sealed data is opened once, for at most 3 frozen cells.
+- Round chunks, each one opened once and only by its own round: round 1 gets 2017 and 2018, round 2 gets 2019 and 2020, round 3 gets 2021.
+- Final gate: 2026. Opened once in the whole project, for one finalist that survived its round chunk.
+- A round that freezes nothing opens nothing, and its chunk moves to the next round.
+
+## Rounds
+The owner asked to keep searching over thousands of patterns and to alternate shown and hidden data, so that luck is ruled out.
+- Round 1: the taught patterns below, 936 cells.
+- Round 2: wide search. Every combination of up to 3 context filters on every zone kind, with all entries, stops and targets
+  (thousands of cells). Shown and hidden blocks alternate: 2022 to 2025 is cut into 16 blocks of 3 months, the best cell is picked on 8 blocks and
+  scored on the other 8, over all 12,870 splits (CSCV). The probability of backtest overfitting (PBO) must be below 0.20, else the round is void.
+- Round 3: only if round 2 gives nothing: ideas outside the lessons, written here before they are run.
+- All trials of all rounds are added up for the Deflated Sharpe. Three rounds share the 5% error, so each round is judged at 98.3%.
+- The search ends when a finalist passes the final gate or when round 3 ends. "No pattern survived" is a valid result.
 
 ## Patterns
 | ID | Pattern | Zone | Filter |
@@ -37,19 +47,19 @@ Total: 18 x 48 + 24 + 3 x 12 + 12 = 936 cells. This is the number of trials used
 ## Costs
 Buy at ask, sell at bid, from the broker's own ticks. Market orders and stops slip half the mean spread of that minute.
 A stop jumped by a gap fills at the first price after it. Stop and target in the same minute counts as a stop. No commission
-(a Standard account is charged through the spread). Swap is not modelled; the share of trades held past 17:00 is reported.
+(a Standard account is charged through the spread). Swap is not modelled; the share of trades held past 17:00 is reported. A trade ends at most 2 hours after entry.
 
 ## Selection on train and validation
 A cell is a candidate when, on train: n >= 200, mean net R > 0 overall and in at least 2 of the 3 years, profit factor >= 1.10, and
 at least half of the cells of the same pattern and timeframe have mean net R > 0 (plateau, not a peak).
 The owner's preference ranks the candidates: highest win rate after costs. Win rates within 2 points of each other count as equal, then
-the smaller median adverse excursion (`mae_R`) wins. On validation the mean net R must stay > 0. The best 3 at most are frozen.
+the smaller median adverse excursion (`mae_R`) wins. On validation the mean net R must stay > 0. The best 3 at most are frozen for the round chunk.
 If no cell is a candidate, that is the result, and nothing is opened.
 
-## Pass or fail on sealed data
-Passed only if all hold on Sealed A and B pooled: mean net R > 0 with a day-clustered bootstrap one-sided 95% bound above 0;
-beats the 95th percentile of random entries with the same hours, directions, stop sizes and exits; profit factor >= 1.10;
-mean net R > 0 in Sealed A and in Sealed B separately. Deflated Sharpe is computed with all cells tried.
+## Pass or fail on a hidden chunk
+Passed only if all hold on the round's chunk: mean net R > 0 with a day-clustered bootstrap one-sided 98.3% bound above 0; beats the 95th percentile of
+random entries with the same hours, directions, stop sizes and exits; profit factor >= 1.10. The finalist must then pass the same tests on 2026, at 95%.
+Deflated Sharpe is computed with all cells tried so far.
 - All hold: "survived". Mean above 0 but a test fails: "unproven". Mean at or below 0: "rejected".
 
 ## Reminder
@@ -62,3 +72,5 @@ Every win rate in the report is shown next to that number.
 - v1.2 (2026-12-30, before any result was opened, owner's decision): gold only on a Standard account; other markets removed; the unseen
   part is now time (2026 and 2017 to 2021) instead of other markets; ranking by win rate after costs, then by smallest adverse move.
   What this gives up: the test can no longer show that the pattern works outside gold.
+- v1.3 (2026-12-30, before any result was opened, owner's answers): trades last 2 hours at most; all hours of the day; quality before number of trades;
+  results also shown in dollars for 0.01 lot (1 ounce); up to three rounds, each with its own hidden chunk, and 2026 as the one final gate.

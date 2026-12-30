@@ -1,4 +1,4 @@
-# Rule spec v1.2
+# Rule spec v1.3
 
 One definition per concept. The Python engine and the Pine indicator both implement this file, separately, and must
 agree bar for bar. Everything is stated for the bullish side; bearish is the exact mirror. `t` is a closed bar.
@@ -79,7 +79,7 @@ sweep = OR of `sweepLow[j]` for j in [o-2 .. min(o+2, t)], and the flags below.
 
 ## Trade filters that are always on
 - Cost gate: mean spread at entry is at most 0.20 R. One open trade per market, pattern and cell at a time.
-- Time exit: 24 hours after entry at market. Anything open at the Friday 16:45 New York close is closed there.
+- Time exit: 2 hours after entry at market. Anything open at the Friday 16:45 New York close is closed there.
 
 ## Golden zone pattern (own detector)
 After an up break at t (MSS or BOS, type stored): `H1` = highest high from o to now, running. Retracement level x% = `H1 - x*(H1-L0)`. After price has
@@ -103,3 +103,4 @@ The zone cannot be larger than the leg. Same entries and life as other zones.
   (lesson 393); `eq` is the equal lows formation, no sweep needed (379); targets `OPP` (401, 403, 393) and `MM` (379);
   `LIQ` for flipped zones (381, 391); golden zone also after BOS (415, 423); `in15` (421).
 - v1.2: every trade also stores `mae_R`, the largest adverse move in R from entry to exit on the exit-side price.
+- v1.3 (before any result was opened, owner's decision): time exit 2 hours instead of 24.
