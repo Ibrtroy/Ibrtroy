@@ -213,3 +213,5 @@ Every win rate in the report is shown next to that number.
 - Round 5 result (2026-12-30): 1,327 trades, win 33.1%, break-even 34.4%, mean -0.040 R (A -0.045, B -0.037), random mean -0.045, 95th percentile +0.016, 4 of 10 years positive: rejected, none of the six conditions holds.
   With 0.01 lot the ten years add up to +180 $, all of it from 2026 where stops are wide (-183 $ before). All trades were rebuilt with separate plain code, same numbers.
 - v1.9 (2026-12-30): forward record of three fixed cells on prices from 2026-12-30.
+- Export for the owner's own model (2026-12-30): candles of all ten years and the tick outcomes of every closed-candle signal on 5m and 15m (25,150) were written out. The outcomes by pattern were not looked at here,
+  only the row of round 5 was recomputed as a check (same 1,327 trades). Whatever a model finds in these files must be judged on prices from 2026-12-30 on.
