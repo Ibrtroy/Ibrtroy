@@ -1,7 +1,10 @@
 // Rule checks on hand-made 5m candles. Run: PINETS_HOME=<dir with pinets> node --test rules.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { run } from './parity_export.mjs';
+import { run as play } from './parity_export.mjs';
+
+// the tests are written for the lesson pattern, whatever the default is
+const run = (bars, inputs = {}) => play(bars, { 'النموذج | Pattern': 'Sweep + Shift + OB', 'الوقف | Stop': 'Zone', ...inputs });
 
 const T0 = Date.UTC(2024, 8, 10, 14, 0); // Tuesday 10:00 New York
 const bar = (o, h, l, c) => [o, h, l, c];

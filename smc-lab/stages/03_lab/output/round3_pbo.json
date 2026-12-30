@@ -1,0 +1,11 @@
+{
+ "cells_in_space": 218592,
+ "cells": 91971,
+ "splits": 12870,
+ "pbo": 0.14164724164724166,
+ "hidden_positive": 0.5108003108003109,
+ "no_pick": 0.0,
+ "hidden_mean_R": 0.0013391889259010135,
+ "stands": false,
+ "cells_with_mean_above_0": 3414
+}

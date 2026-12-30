@@ -126,3 +126,6 @@ Every win rate in the report is shown next to that number.
 - Round 2 result (2026-12-30): 321,120 cells, 27,936 with 200 trades. PBO 0.13, but the pick made money on the hidden blocks in only 34% of the splits (needed 80%). Void, nothing opened.
 - Bug fixed after rounds 1 and 2 and before any hidden data: `random_means` mixed the side of one trade with the hour of another. It is only used when a hidden chunk is judged, so no result changed.
 - v1.6 (2026-12-30): round 3 space and rule written before it was run.
+- Round 3 result (2026-12-30): 218,592 cells, 91,971 with 200 trades. PBO 0.14, but the pick made money on the hidden blocks in only 51% of the splits (needed 80%). Void, nothing opened.
+  Extra look, not a rule: the same search with coin-flip sides, 5 runs, gave a best t of 2.39 to 3.14. The best real cell has 3.27.
+- End of the search as written above: no pattern survived. 2017 to 2021 and 2026 were never opened.

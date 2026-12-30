@@ -11,12 +11,14 @@ One job: turn bars into trades, choose on known years, and open each hidden chun
 2. `SMC_OUT=.../train python run_grid.py 2022-01-01 2024-12-31 XAUUSDm`, then the same for 2025 into `valid`. Always full dates.
 3. Round 1: `evaluate.py train`, `spa.py`, `evaluate.py validate`, then `evaluate.py round1`.
 4. Round 2: `search.py`, then `evaluate.py round2`. It opens a hidden chunk only when something is frozen.
-5. `evaluate.py final` opens 2026 once, for one survivor.
+5. Round 3: `ideas.py search`, then `ideas.py hidden`, then `ideas.py final`. `placebo.py` repeats the search with coin-flip sides.
+6. `evaluate.py final` opens 2026 once, for one survivor of round 1 or 2.
+7. Report tables: `indicator_table.py`, `cost_split.py`.
 
 Do NOT run `run_grid.py` on a hidden chunk before a cell is frozen.
 
 ## Outputs
-- `output/train_grid.csv`, `candidates.csv`, `validation.csv`, `spa.json`, `round2_pbo.json`, `round2_top200.csv`, `roundN.json`, `final.json`
+- `output/train_grid.csv`, `candidates.csv`, `validation.csv`, `spa.json`, `round2_pbo.json`, `round3_pbo.json`, `roundN_top200.csv`, `round3_placebo.json`, `indicator_patterns.csv`, `cost_split.csv`, `roundN.json`, `final.json`
 - `output/crosscheck.md`: second engine on raw ticks
 
 ## Check
