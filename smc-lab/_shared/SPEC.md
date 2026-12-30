@@ -1,4 +1,4 @@
-# Rule spec v1
+# Rule spec v1.1
 
 One definition per concept. The Python engine and the Pine indicator both implement this file, separately, and must
 agree bar for bar. Everything is stated for the bullish side; bearish is the exact mirror. `t` is a closed bar.
@@ -49,7 +49,8 @@ sweep = OR of `sweepLow[j]` for j in [o-2 .. min(o+2, t)], and the flags below.
   A zone needs `close[s] > bottom`, else it is not created.
 - Flags: `hasFVG` = the leg left such a gap. `idm` = a small pivot low exists with its bar in (o .. t-2], confirmed by t,
   and its price is above the OB top. `second` = the previous MSS in the same direction happened at most 60 bars before t, and
-  its L0 was above this L0. `disc` = zone middle is below the middle of the 100-bar high/low range at s.
+  its L0 was above this L0. `eq` = the latest confirmed minor pivot low q with bar(q) < p has |q - L0| <= 0.15 ATR(t), so the
+  broken high lies between two equal lows. `disc` = zone middle is below the middle of the 100-bar high/low range at s.
 - Zone middle `mid = (top + bottom) / 2`.
 
 ## Zone life, checked from bar s+1
@@ -68,7 +69,12 @@ sweep = OR of `sweepLow[j]` for j in [o-2 .. min(o+2, t)], and the flags below.
 - Buffer = 0.05 ATR at bar s. For shorts add the current spread, because shorts are closed at the ask.
 
 ## Targets
-- Fixed 1R, 2R, 3R. `LIQ`: highest high from o to the signal bar, traded only when it is at least 1R away.
+- Fixed 1R, 2R, 3R.
+- `LIQ`: highest high from o to the signal bar. For BB: highest high from the flip bar to the signal bar. For IFVG: the parent
+  leg's origin extreme `L0` (the point where the failed move began).
+- `OPP`: the other side of the swept range, frozen at the bar of the sweep: PD sweep: PDH. CRT: high of candle 1. ASIA sweep: AH.
+- `MM`: measured move, broken pivot price + (broken pivot price - L0).
+- `LIQ`, `OPP` and `MM` are traded only when they are at least 1R away.
 - R = entry price to stop price, at the real fill.
 
 ## Trade filters that are always on
@@ -76,7 +82,7 @@ sweep = OR of `sweepLow[j]` for j in [o-2 .. min(o+2, t)], and the flags below.
 - Time exit: 24 hours after entry at market. Anything open at the Friday 16:45 New York close is closed there.
 
 ## Golden zone pattern (own detector)
-After an up MSS at t: `H1` = highest high from o to now, running. Retracement level x% = `H1 - x*(H1-L0)`. After price has
+After an up break at t (MSS or BOS, type stored): `H1` = highest high from o to now, running. Retracement level x% = `H1 - x*(H1-L0)`. After price has
 traded into the 0.618 level, the first bullish gap (`low[i] > high[i-2]`) whose middle lies between the 0.79 and 0.618 levels is a zone
 of kind `GOLD` = [high[i-2], low[i]], stop `ZONE` = the 0.79 level minus buffer, stop `SWEEP` = L0 minus buffer, `LIQ` = H1.
 The search ends when price closes below L0, makes a new high above H1 after touching 0.618, or 100 bars pass.
@@ -86,4 +92,13 @@ The zone cannot be larger than the leg. Same entries and life as other zones.
 - `htf`: internal direction of the same structure rule on 1-hour bars, last closed hour.
 - `dbias`: yesterday took the high of the day before and closed back under it: -1. Took the low and closed back above: +1.
   Both or neither: 0.
+- `crt`: taken from the last two completed 4-hour candles C1, C2 at the signal bar. +1 when `C2.low < C1.low` and
+  `C1.low < C2.close < C1.high`, -1 for the mirror, 0 for both or neither. It counts for a zone only when the zone's bar o is not
+  before the start of C2.
+- `in15` (1m runs only): `L0` of the zone lies inside a 15m OB zone of the same direction that is alive at bar o.
 - `hour`: New York hour of the signal bar close. London = 02 to 05, New York open = 08 to 11.
+
+## Changes
+- v1.1 (2026-12-30, before any result was opened, for fidelity to the lessons): `crt` waits for the close of 4-hour candle 2
+  (lesson 393); `eq` is the equal lows formation, no sweep needed (379); targets `OPP` (401, 403, 393) and `MM` (379);
+  `LIQ` for flipped zones (381, 391); golden zone also after BOS (415, 423); `in15` (421).
