@@ -62,6 +62,19 @@ random entries with the same hours, directions, stop sizes and exits; profit fac
 Deflated Sharpe is computed with all cells tried so far.
 - All hold: "survived". Mean above 0 but a test fails: "unproven". Mean at or below 0: "rejected".
 
+## Extra checks (they change no selection rule and no pass rule)
+1. Second engine: `nautilus_trader` 1.231.0 replays the same signals on the raw ticks of two train months, 2023-03 (heavy news) and 2024-04, picked before
+   any result. Entry, stop, target, exit and R are compared trade by trade. Every difference is explained or fixed before the train table is opened.
+2. `arch` 9.0.0: Hansen's SPA (Reality Check) and StepM on the daily net R of all 936 train cells against zero (loss = minus return). Reported next to the
+   selection, whatever they say.
+3. Cut-data test: the engine runs on data cut at random bars, and every signal before the cut must be identical.
+4. The package `smartmoneyconcepts` is not used as a reference (it reads future bars, seen in its source, version 0.0.27).
+
+## What this lab cannot claim
+The owner reports that another lab of theirs (q5) already tested the same ChartArabi lessons on XAUUSDm and 35 more markets up to 2026-12-29: 20 readings of the
+patterns and 291 variations, and none passed. That report was not checked here. So 2017 to 2021 and 2026 are unseen by this lab's choices, but they are not
+new to the idea. Only prices from 2026-12-30 on are truly new. Deflated Sharpe is therefore given twice: with 936 trials and with 1,247 (936 + 20 + 291).
+
 ## Reminder
 Win rate alone means nothing. With no edge, a target of k R is hit about 1/(1+k) of the time: 50% at 1R, 33% at 2R, 25% at 3R.
 Every win rate in the report is shown next to that number.
@@ -74,3 +87,4 @@ Every win rate in the report is shown next to that number.
   What this gives up: the test can no longer show that the pattern works outside gold.
 - v1.3 (2026-12-30, before any result was opened, owner's answers): trades last 2 hours at most; all hours of the day; quality before number of trades;
   results also shown in dollars for 0.01 lot (1 ounce); up to three rounds, each with its own hidden chunk, and 2026 as the one final gate.
+- v1.4 (2026-12-30, before any result was opened): extra checks and the q5 disclosure added. No selection or pass rule changed.

@@ -112,9 +112,9 @@ def random_means(x, stop, target, m1, reps=200, seed=1):
     return np.nanmean(out, 0)
 
 
-def deflated_sharpe(r, trial_sharpes):
+def deflated_sharpe(r, trial_sharpes, N=None):
     """Bailey and Lopez de Prado (2014): chance that the true Sharpe is above the best of N lucky trials."""
-    sr, n, N = r.mean() / r.std(ddof=1), len(r), len(trial_sharpes)
+    sr, n, N = r.mean() / r.std(ddof=1), len(r), N or len(trial_sharpes)
     z = (r - r.mean()) / r.std()
     g = 0.5772156649
     best = np.std(trial_sharpes, ddof=1) * ((1 - g) * norm.ppf(1 - 1 / N) + g * norm.ppf(1 - 1 / (N * np.e)))
@@ -129,7 +129,7 @@ def judge(frozen, period, g):
         x, s, k = trades_of(read(period, (cell[1],)), cell)
         r, rnd = x[f"R_{s}_{k}"].to_numpy(), random_means(x, s, k, m1)
         a = dict(cell=cell, **summary(x, s, k), lower=boot_lower(r, x.t_entry.dt.date, LEVEL.get(period, 1 - 0.05 / 3)),
-                 random95=float(np.quantile(rnd, 0.95)), random_mean=float(rnd.mean()), dsr=deflated_sharpe(r, trials))
+                 random95=float(np.quantile(rnd, 0.95)), random_mean=float(rnd.mean()), dsr=deflated_sharpe(r, trials), dsr_1247=deflated_sharpe(r, trials, 1247))
         passed = a["lower"] > 0 and a["mean_R"] > a["random95"] and a["pf"] >= 1.10
         a["verdict"] = "survived" if passed else "unproven" if a["mean_R"] > 0 else "rejected"
         res.append(a)
