@@ -76,6 +76,38 @@ ideas from outside the lessons, keeps the lesson signals only as events, and siz
 - Freeze: the same conditions on all of 2022 to 2025, n >= 200, positive in at least 3 of 4 years. Among cells with a t of at least 90% of the best one, the highest win rate
   is taken first (owner's preference). At most 3 cells, each from a different event.
 
+## Round 4: the owner's nine rules (written after round 3, before round 4 was run)
+The search was over after round 3. On 2026-12-30 the owner reopened it with nine rules and asked for whole hidden years to be opened once, at the end.
+No price of 2017 to 2021 or 2026 had been tested before that decision. Rounds 1 to 3 stay as they are.
+
+1. Stop at least 10 times the spread: at the fill, |fill - stop| >= 10 x (ask - bid) of that tick, else no trade.
+2. Entry only after the signal bar has closed: lesson entry REJ only. MID and EDGE are left out, they fill inside a bar.
+3. New York open alone: every cell is scored for signals of 08:00 to 10:59 New York (`hour` 8 to 10, as in P16), for the other hours, and for all hours.
+4. No big news: scheduled releases of the US jobs report (NFP), the US CPI and the Fed rate decision, from official calendars (`stages/02_data/output/news.csv`).
+   No entry from 2 hours before to 2 hours after a release. A trade lasts 2 hours at most, so none is open at a release. Unscheduled Fed moves could not be known and are not removed.
+5. Busy and calm days apart: a day (from 17:00 New York) is busy when the mean range of the 5 trading days before it is above the median range of the 60 days before it
+   (at least 20 days needed, else the day has no type). Known before the day starts. Every cell is scored for busy days, calm days and all days.
+6. Real spread and slippage in every trade, from the raw ticks. Market entry: first tick at least 1 second after the bar closed (none within 5 minutes: no trade), buy at its ask,
+   sell at its bid. Stop: longs watch the bid, shorts the ask; the fill is the worse of the tick that reached the stop and the first tick 1 second later. Target: filled at its own price
+   when the closing side reaches it. Time exit: first tick at or after 2 hours. Friday 16:45 New York: last tick before it, and no entry after it. The 1 second is an assumption,
+   the real delay of the owner's account is not known.
+7. Random entry with the same stop and hours: 200 copies of each trade at a random minute of the same month, same New York hour, same day type, outside news, with the same side,
+   stop size, target size and rules 1 and 6.
+8. Whole years hidden: 2017, 2018, 2019, 2020, 2021 and 2026. Opened once, together, at the end, only for the frozen cells.
+9. Every try is counted, and the best result is compared with the best of 200 searches on the random copies (the same cells and the same kept trades, so the same number of tries).
+
+- Seen data: 2022 to 2025. Signals, stops and targets of the lessons as in the SPEC. One open trade at a time per cell.
+- Lesson cells: 312 (19 patterns, entry REJ, the timeframes, 2 stops and targets of round 1) x 3 sessions x 3 day types = 2,808.
+- Two named leads from round 3, chosen by round 3's own freeze rule on 2022 to 2025: `X50 follow 5m OPEN_WITH+T08, stop 1.5U, target 0.5R, 120 minutes` and
+  `NY1000 follow 5m H4_WITH+D_WITH, stop 1.5U, no target, 120 minutes`. Their busy and calm days are shown but not chosen from.
+- Tries: 540,648 + 2,808 + 2 = 543,458, and 543,769 with the q5 lab.
+- A cell can be frozen when, on 2022 to 2025 under the nine rules: n >= 100, mean net R > 0, profit factor >= 1.10, positive in at least 3 of 4 years, and mean above the
+  95th percentile of its random copies. Lessons: among the cells with a day-clustered t of at least 90% of the best one, the highest win rate is taken (owner's preference), then
+  once more from another pattern; at most 2. Leads: each one that meets the conditions. So at most 4 cells. If none meets them, nothing is opened and that is the result.
+- Hidden years, all six together: "survived" when the one-sided day-clustered bootstrap bound at 98.75% (5% shared by 4 cells) is above 0, the mean is above the 95th percentile of the
+  random copies, the profit factor is at least 1.10 and at least 4 of the 6 years are positive. Mean above 0 but a test fails: "unproven". Else "rejected".
+- After that nothing hidden is left. Only prices from 2026-12-30 on can test anything again.
+
 ## Costs
 Buy at ask, sell at bid, from the broker's own ticks. Market orders and stops slip half the mean spread of that minute.
 A stop jumped by a gap fills at the first price after it. Stop and target in the same minute counts as a stop. No commission
@@ -132,3 +164,4 @@ Every win rate in the report is shown next to that number.
 - Independent review (2026-12-30), after the end of the search. No rule or result changed. `evaluate.judge` could not start because of a wrong argument; fixed with a test, it had never run.
   Extra look `power_check.py`: with 10% of the losses of one lesson pattern turned into wins round 1 finds 16 candidates, the round 2 gate notices only 30%.
   Round 2 and 3 cells that met every per-cell rule although the round was void: 136 and 473.
+- v1.7 (2026-12-30): round 4 with the owner's nine rules written before it was run. The hidden years are opened together, once, for at most 4 frozen cells.
